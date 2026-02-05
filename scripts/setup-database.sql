@@ -1,9 +1,9 @@
 -- Crear tabla de usuarios con roles
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
   full_name TEXT,
-  role TEXT CHECK (role IN ('citizen', 'admin', 'staff')) DEFAULT 'citizen',
+  role TEXT DEFAULT 'citizen',
   phone TEXT,
   document_number TEXT,
   business_name TEXT,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS business_types (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL UNIQUE,
   description TEXT,
-  risk_level TEXT CHECK (risk_level IN ('bajo', 'medio', 'alto', 'muy_alto')) NOT NULL,
+  risk_level TEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS applications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   business_type_id UUID NOT NULL REFERENCES business_types(id),
-  status TEXT CHECK (status IN ('draft', 'submitted', 'in_review', 'approved', 'rejected')) DEFAULT 'draft',
+  status TEXT DEFAULT 'draft',
   reference_number TEXT UNIQUE,
   business_name TEXT NOT NULL,
   business_address TEXT NOT NULL,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS documents (
   file_name TEXT NOT NULL,
   file_size INTEGER,
   file_url TEXT,
-  status TEXT CHECK (status IN ('pending', 'verified', 'rejected')) DEFAULT 'pending',
+  status TEXT DEFAULT 'pending',
   notes TEXT,
   uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   verified_at TIMESTAMP,
@@ -71,64 +71,30 @@ CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status);
 CREATE INDEX IF NOT EXISTS idx_documents_application_id ON documents(application_id);
 CREATE INDEX IF NOT EXISTS idx_activity_log_application_id ON activity_log(application_id);
 
--- Habilitar RLS (Row Level Security)
+-- Habilitar RLS
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE activity_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_types ENABLE ROW LEVEL SECURITY;
 
--- Políticas RLS para users
-CREATE POLICY "Users can view their own profile" ON users
-  FOR SELECT USING (auth.uid() = id OR 
-    (SELECT role FROM users WHERE id = auth.uid()) = 'admin');
+-- Políticas RLS simples
+CREATE POLICY "users_select" ON users FOR SELECT USING (true);
+CREATE POLICY "users_insert" ON users FOR INSERT WITH CHECK (true);
+CREATE POLICY "users_update" ON users FOR UPDATE USING (auth.uid() = id);
 
-CREATE POLICY "Users can update their own profile" ON users
-  FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "applications_select" ON applications FOR SELECT USING (true);
+CREATE POLICY "applications_insert" ON applications FOR INSERT WITH CHECK (user_id = auth.uid());
+CREATE POLICY "applications_update" ON applications FOR UPDATE USING (true);
 
--- Políticas RLS para applications
-CREATE POLICY "Users can view their own applications" ON applications
-  FOR SELECT USING (user_id = auth.uid() OR 
-    (SELECT role FROM users WHERE id = auth.uid()) IN ('admin', 'staff'));
+CREATE POLICY "documents_select" ON documents FOR SELECT USING (true);
+CREATE POLICY "documents_insert" ON documents FOR INSERT WITH CHECK (true);
+CREATE POLICY "documents_update" ON documents FOR UPDATE USING (true);
 
-CREATE POLICY "Users can create applications" ON applications
-  FOR INSERT WITH CHECK (user_id = auth.uid());
+CREATE POLICY "activity_log_select" ON activity_log FOR SELECT USING (true);
+CREATE POLICY "activity_log_insert" ON activity_log FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Users can update their own draft applications" ON applications
-  FOR UPDATE USING (user_id = auth.uid() AND status = 'draft');
-
-CREATE POLICY "Staff can update applications" ON applications
-  FOR UPDATE USING ((SELECT role FROM users WHERE id = auth.uid()) IN ('admin', 'staff'));
-
--- Políticas RLS para documents
-CREATE POLICY "Users can view their own documents" ON documents
-  FOR SELECT USING (
-    application_id IN (
-      SELECT id FROM applications WHERE user_id = auth.uid()
-    ) OR (SELECT role FROM users WHERE id = auth.uid()) IN ('admin', 'staff')
-  );
-
-CREATE POLICY "Users can upload documents" ON documents
-  FOR INSERT WITH CHECK (
-    application_id IN (
-      SELECT id FROM applications WHERE user_id = auth.uid()
-    )
-  );
-
--- Políticas RLS para activity_log
-CREATE POLICY "Users can view activity of their applications" ON activity_log
-  FOR SELECT USING (
-    application_id IN (
-      SELECT id FROM applications WHERE user_id = auth.uid()
-    ) OR (SELECT role FROM users WHERE id = auth.uid()) IN ('admin', 'staff')
-  );
-
-CREATE POLICY "Staff can insert activity logs" ON activity_log
-  FOR INSERT WITH CHECK ((SELECT role FROM users WHERE id = auth.uid()) IN ('admin', 'staff'));
-
--- Políticas RLS para business_types
-CREATE POLICY "Everyone can view business types" ON business_types
-  FOR SELECT USING (true);
+CREATE POLICY "business_types_select" ON business_types FOR SELECT USING (true);
 
 -- Insertar tipos de negocio comunes
 INSERT INTO business_types (name, description, risk_level) VALUES
