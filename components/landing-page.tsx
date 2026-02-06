@@ -64,7 +64,7 @@ export default function LandingPage() {
         'SUCCESS',
         'Usuario selecciona acceso como ciudadano'
       )
-      router.push('/ciudadano')
+      router.push('/administrado')
     } else {
       // Personal Municipal → Login
       await logAccessEvent(

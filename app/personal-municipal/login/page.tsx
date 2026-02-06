@@ -72,8 +72,8 @@ export default function PersonalMunicipalLoginPage() {
         if (mockUsuario.debeChangiarPassword) {
           router.push('/personal-municipal/cambiar-password')
         } else {
-          // RB-LOGIN-02: Redirigir al dashboard según rol
-          router.push('/admin')
+          // RB-LOGIN-02: Redirigir al dashboard interno según rol
+          router.push('/interno/dashboard')
         }
 
         setIntentosFallidos(0)
