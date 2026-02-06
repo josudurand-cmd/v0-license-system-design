@@ -14,7 +14,7 @@ import Paso5 from './wizard-paso5'
 import { ChevronLeft, ChevronRight, Save } from 'lucide-react'
 
 interface WizardFormProps {
-  onComplete?: (numeroExpediente: string) => void
+  onComplete?: (numeroExpediente: string, formData?: WizardFormData) => void
 }
 
 export default function WizardForm({ onComplete }: WizardFormProps) {
@@ -152,7 +152,7 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
 
       // Redirigir a confirmación
       if (onComplete) {
-        onComplete(numeroExpediente)
+        onComplete(numeroExpediente, formData)
       }
     } catch (error) {
       console.error('Error al enviar solicitud:', error)
