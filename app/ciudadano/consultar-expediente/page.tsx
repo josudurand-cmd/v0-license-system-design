@@ -29,9 +29,8 @@ export default function ConsultarExpedientePage() {
 
     // Auditoría
     await auditLog({
-      evento: 'UI_004_CONSULTAR_EXPEDIENTE',
+      evento: 'EXPEDIENTE_CONSULTAR',
       descripcion: 'Administrado consultó estado de expediente',
-      detalles: { documento: searchData.documento, codigoExpediente: searchData.codigoExpediente },
     })
 
     // Simular búsqueda
@@ -92,8 +91,8 @@ export default function ConsultarExpedientePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold">UI-004: Consultar Expediente</h1>
-              <p className="text-blue-100 text-sm mt-1">Consulta el estado de tu trámite</p>
+              <h1 className="text-3xl font-bold">Consultar Expediente</h1>
+              <p className="text-blue-100 text-sm mt-1">Consulta el estado y las etapas de tu solicitud</p>
             </div>
             <Button
               variant="outline"

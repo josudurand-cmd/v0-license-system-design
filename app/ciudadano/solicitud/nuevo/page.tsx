@@ -37,13 +37,12 @@ export default function NuevaSolicitudPage() {
 
     // Auditoría
     await auditLog({
-      evento: 'UI_003_CREAR_SOLICITUD',
+      evento: 'SOLICITUD_CREAR',
       descripcion: 'Administrado creó nueva solicitud',
       detalles: {
         canal_ingreso: 'WEB',
-        creado_por_tipo: 'VECINO',
+        creado_por_tipo: 'ADMINISTRADO',
         tipoActividad: formData.tipoActividad,
-        nivelRiesgo: formData.nivelRiesgo,
       },
     })
 
@@ -112,8 +111,8 @@ export default function NuevaSolicitudPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold">UI-003: Crear Solicitud</h1>
-              <p className="text-green-100 text-sm mt-1">Registro de nueva solicitud - Canal WEB</p>
+              <h1 className="text-3xl font-bold">Crear Nueva Solicitud</h1>
+              <p className="text-green-100 text-sm mt-1">Registro de solicitud de Licencia de Funcionamiento</p>
             </div>
             <Button
               variant="outline"
@@ -305,8 +304,8 @@ export default function NuevaSolicitudPage() {
               {/* Notas Importantes */}
               <div className="border-t pt-6 bg-blue-50 p-4 rounded-lg">
                 <p className="text-sm text-blue-900">
-                  <strong>Nota:</strong> Esta solicitud será registrada con canal_ingreso = WEB y creado_por_tipo = VECINO. 
-                  La validación formal de documentos ocurrirá en revisión interna.
+                  <strong>Nota:</strong> Esta solicitud será registrada como ingreso por canal WEB. 
+                  Se realizará una validación formal de documentos en los próximos días.
                 </p>
               </div>
 

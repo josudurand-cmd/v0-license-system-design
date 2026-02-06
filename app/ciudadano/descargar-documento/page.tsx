@@ -29,12 +29,8 @@ export default function DescargarDocumentoPage() {
 
     // Auditoría
     await auditLog({
-      evento: 'UI_005_VERIFICAR_DESCARGA',
+      evento: 'DOCUMENTO_VERIFICAR_DESCARGA',
       descripcion: 'Administrado intentó descargar documento',
-      detalles: {
-        documento: verificationData.documento,
-        codigoExpediente: verificationData.codigoExpediente,
-      },
     })
 
     // Simular búsqueda
@@ -72,12 +68,8 @@ export default function DescargarDocumentoPage() {
 
   const handleDescargar = async () => {
     await auditLog({
-      evento: 'UI_005_DESCARGAR_COMPLETADO',
-      descripcion: 'Administrado descargó documento exitosamente',
-      detalles: {
-        numeroLicencia: documento.numeroLicencia,
-        codigoExpediente: documento.codigoExpediente,
-      },
+      evento: 'DOCUMENTO_DESCARGAR',
+      descripcion: 'Administrado descargó documento',
     })
 
     // Simular descarga
@@ -90,8 +82,8 @@ export default function DescargarDocumentoPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold">UI-005: Descargar Documento</h1>
-              <p className="text-yellow-100 text-sm mt-1">Descarga tu licencia con QR verificable</p>
+              <h1 className="text-3xl font-bold">Descargar Documento</h1>
+              <p className="text-yellow-100 text-sm mt-1">Descarga tu licencia emitida con QR verificable</p>
             </div>
             <Button
               variant="outline"
