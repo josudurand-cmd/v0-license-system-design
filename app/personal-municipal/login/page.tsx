@@ -16,15 +16,6 @@ export default function PersonalMunicipalLoginPage() {
     setCargando(true)
     setError('')
 
-    console.log('[v0] handleLogin recibió:', {
-      usuario,
-      usuarioType: typeof usuario,
-      password,
-      passwordType: typeof password,
-      passwordLength: password.length,
-      comparacion: usuario === 'registrador' && password === 'password123',
-    })
-
     try {
       // Auditoría: LOGIN_INTENTO
       console.log('[v0] Auditoria: LOGIN_INTENTO', {
@@ -73,9 +64,18 @@ export default function PersonalMunicipalLoginPage() {
           timestamp: new Date(),
         })
 
-        // Guardar token en sessionStorage (mock)
-        sessionStorage.setItem('token_interno', 'mock-token-' + Date.now())
+        // Guardar token en sessionStorage Y cookie (mock)
+        const mockToken = 'mock-token-' + Date.now()
+        sessionStorage.setItem('token_interno', mockToken)
         sessionStorage.setItem('usuario_interno', JSON.stringify(mockUsuario))
+        
+        // También guardar en cookie para que el middleware lo vea
+        document.cookie = `token_interno=${mockToken}; path=/; SameSite=Strict`
+
+        console.log('[v0] Token guardado en:', {
+          sessionStorage: sessionStorage.getItem('token_interno'),
+          cookie: document.cookie,
+        })
 
         // RB-LOGIN-02: Redirigir al dashboard interno
         router.push('/interno/dashboard')
