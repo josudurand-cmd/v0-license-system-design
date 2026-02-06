@@ -83,9 +83,11 @@ export default function LandingPage() {
         {/* Header Institucional */}
         <div className="text-center mb-12">
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-              <Shield className="w-8 h-8 text-green-900" />
-            </div>
+            <img
+              src="/images/municipalidad-castilla-logo.jpg"
+              alt="Municipalidad de Castilla"
+              className="w-20 h-20 rounded-full shadow-lg object-cover"
+            />
           </div>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">
             Municipalidad Distrital de Castilla

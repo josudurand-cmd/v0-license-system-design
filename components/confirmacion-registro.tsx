@@ -170,8 +170,18 @@ IMPORTANTE:
       {/* Header */}
       <header className="bg-gradient-to-r from-green-700 to-green-800 text-white shadow-lg">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-3xl font-bold">Solicitud Presentada Correctamente</h1>
-          <p className="text-green-100 text-sm mt-1">Guarda tu número de expediente para seguimiento</p>
+          <div className="flex items-center gap-4">
+            <img
+              src="/images/municipalidad-castilla-logo.jpg"
+              alt="Municipalidad de Castilla"
+              className="w-16 h-16 rounded-full shadow-md"
+            />
+            <div>
+              <p className="text-sm text-green-100">Municipalidad Distrital de Castilla</p>
+              <h1 className="text-3xl font-bold">Solicitud Presentada Correctamente</h1>
+              <p className="text-green-100 text-sm mt-1">Guarda tu número de expediente para seguimiento</p>
+            </div>
+          </div>
         </div>
       </header>
 

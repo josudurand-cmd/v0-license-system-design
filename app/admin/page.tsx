@@ -159,11 +159,16 @@ export default function AdminPage() {
       <header className="bg-white shadow-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-800">Panel Administrativo</h1>
-              <p className="text-sm text-gray-500">
-                Municipalidad de Castilla - Gestión de Solicitudes
-              </p>
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/municipalidad-castilla-logo.jpg"
+                alt="Municipalidad de Castilla"
+                className="w-12 h-12 rounded-full shadow-md object-cover"
+              />
+              <div>
+                <h1 className="text-2xl font-bold text-gray-800">Panel Administrativo</h1>
+                <p className="text-sm text-gray-500">Municipalidad de Castilla - Gestión de Solicitudes</p>
+              </div>
             </div>
             <Button
               onClick={handleLogout}

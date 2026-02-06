@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: 'Sistema de Gestión de Solicitudes - Municipalidad de Castilla',
   description: 'Plataforma para gestionar solicitudes de licencia de funcionamiento de la Municipalidad Distrital de Castilla',
   generator: 'v0.app',
+  icons: {
+    icon: '/images/municipalidad-castilla-logo.jpg',
+  },
 }
 
 export default function RootLayout({

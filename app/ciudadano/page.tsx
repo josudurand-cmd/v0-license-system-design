@@ -101,11 +101,17 @@ export default function PortalAdministradoPage() {
       <header className="bg-gradient-to-r from-green-700 to-green-800 text-white shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold">Portal del Administrado</h1>
-              <p className="text-green-100 text-sm mt-1">
-                Licencia de Funcionamiento - Municipalidad Distrital de Castilla
-              </p>
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/municipalidad-castilla-logo.jpg"
+                alt="Municipalidad de Castilla"
+                className="w-14 h-14 rounded-full shadow-md object-cover"
+              />
+              <div>
+                <p className="text-sm text-green-100">Municipalidad Distrital de Castilla</p>
+                <h1 className="text-3xl font-bold">Portal del Administrado</h1>
+                <p className="text-green-100 text-sm">Licencia de Funcionamiento</p>
+              </div>
             </div>
             <Button
               variant="outline"

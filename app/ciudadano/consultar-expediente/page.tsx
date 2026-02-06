@@ -213,18 +213,24 @@ export default function ConsultarExpedientePage() {
       <header className="bg-gradient-to-r from-green-700 to-green-800 text-white shadow-lg">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center gap-4">
+            <img
+              src="/images/municipalidad-castilla-logo.jpg"
+              alt="Municipalidad de Castilla"
+              className="w-16 h-16 rounded-full shadow-md"
+            />
+            <div className="flex-1">
+              <p className="text-sm text-green-100">Municipalidad Distrital de Castilla</p>
+              <h1 className="text-3xl font-bold">Consultar tu Expediente</h1>
+              <p className="text-green-100 text-sm mt-1">
+                Verifica el estado de tu solicitud de Licencia de Funcionamiento
+              </p>
+            </div>
             <button
               onClick={() => router.back()}
               className="p-2 hover:bg-green-600 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-3xl font-bold">Consultar tu Expediente</h1>
-              <p className="text-green-100 text-sm mt-1">
-                Verifica el estado de tu solicitud de Licencia de Funcionamiento
-              </p>
-            </div>
           </div>
         </div>
       </header>
