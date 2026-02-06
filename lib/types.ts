@@ -116,7 +116,7 @@ export interface RequisitosDinamicos {
 export interface ExpedienteData {
   id: string
   numeroExpediente: string
-  estado: 'BORRADOR' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVADO' | 'APROBADO' | 'EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
+  estado: 'BORRADOR' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVADO' | 'EN_REEVALUACION' | 'APROBADO' | 'EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
   etapa: string
   canalIngreso: 'WEB' | 'PRESENCIAL'
   creadoPorTipo: 'ADMINISTRADO' | 'PERSONAL'
@@ -148,7 +148,7 @@ export interface Observacion {
 
 export interface EventoHistorial {
   id: string
-  evento: 'CREADO' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVACION_EMITIDA' | 'OBSERVACION_SUBSANADA' | 'APROBADO' | 'DOCUMENTO_EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
+  evento: 'CREADO' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVACION_EMITIDA' | 'SUBSANACION_RECIBIDA' | 'OBSERVACION_SUBSANADA' | 'APROBADO' | 'DOCUMENTO_EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
   descripcion: string
   etapa: string
   timestamp: string
@@ -165,6 +165,42 @@ export interface DocumentoEmitido {
   qrUrl?: string
   url: string
   firmaUrl?: string
+}
+
+// ===== SUBSANACION TIPOS =====
+
+export interface ItemSubsanado {
+  id: string
+  observacionId: string
+  nombreRequisito: string
+  accion: 'ADJUNTADO' | 'REEMPLAZADO' | 'ACLARADO'
+  archivos: ArchivoSubsanacion[]
+  comentarioAdministrado?: string
+  timestamp: string
+}
+
+export interface ArchivoSubsanacion {
+  id: string
+  nombre: string
+  tamaño: number // en bytes
+  tipo: string // mime type
+  url: string
+  timestamp: string
+}
+
+export interface SubsanacionData {
+  id: string
+  expedienteId: string
+  numeroExpediente: string
+  items: ItemSubsanado[]
+  comentarioGeneral?: string
+  fechaEnvio: string
+  horaEnvio: string
+  constanciaSubsanacionUrl?: string
+  constanciaSubsanacionId?: string
+  estado: 'EN_GENERACION_CONSTANCIA' | 'LISTO' | 'ERROR'
+  createdAt: string
+  updatedAt: string
 }
 
 // Estados disponibles en flujo
@@ -192,6 +228,12 @@ export const ESTADOS_EXPEDIENTE = {
     color: 'red',
     icono: 'AlertCircle',
     descripcion: 'Requiere subsanación de documentos',
+  },
+  EN_REEVALUACION: {
+    label: 'En Reevaluación',
+    color: 'yellow',
+    icono: 'RefreshCw',
+    descripcion: 'Tu subsanación está en evaluación',
   },
   APROBADO: {
     label: 'Aprobado',
