@@ -276,6 +276,38 @@ export const ESTADOS_EXPEDIENTE = {
   },
 }
 
+// ===== VERIFICACION QR TIPOS =====
+
+export interface ResultadoVerificacionQR {
+  valido: boolean
+  estado: 'VALIDO' | 'INVALIDO' | 'NO_VIGENTE' | 'ANULADO' | 'ERROR_SERVICIO'
+  documento?: {
+    tipo: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE'
+    numeroDocumento: string
+    numeroExpediente: string
+    fechaEmision: string
+    fechaVencimiento?: string
+    estadoVigencia: 'VIGENTE' | 'VENCIDO' | 'ANULADO'
+    titularNombres?: string  // Enmascarado: "J. P. G." o "*** SAC"
+    razonSocial?: string     // Enmascarado
+  }
+  mensajeEstado: string
+  timestamp: string
+  tokenHash?: string  // Para auditoría sin exponer token
+}
+
+export interface EventoVerificacionQR {
+  id: string
+  evento: 'QR_VERIFICACION_INTENTO' | 'QR_VERIFICACION_VALIDA' | 'QR_VERIFICACION_INVALIDA' | 'QR_VERIFICACION_NO_VIGENTE' | 'QR_VERIFICACION_ERROR'
+  timestamp: string
+  ip: string
+  userAgent: string
+  tokenHash: string
+  documentoId?: string
+  resultado: 'VALIDO' | 'INVALIDO' | 'NO_VIGENTE' | 'ERROR'
+  notas?: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
