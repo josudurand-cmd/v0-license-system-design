@@ -39,21 +39,21 @@ export default function PersonalMunicipalLoginPage() {
       // Simular búsqueda en BD (en producción: API real)
       await new Promise((resolve) => setTimeout(resolve, 1500))
 
-      // Mock: 70% de éxito (para probar flujos)
-      if (Math.random() < 0.7) {
+      // Validar credenciales específicas
+      const usuarioValido = usuario === 'registrador' && password === 'password123'
+
+      if (usuarioValido) {
         // Login exitoso
         const mockUsuario = {
           id: 'usr-001',
           usuarioNombre: usuario,
-          correoInstitucional: usuario.includes('@') ? usuario : `${usuario}@municastilla.gob.pe`,
-          rol: ['REGISTRADOR', 'EVALUADOR', 'INSPECTOR', 'ADMINISTRADOR'][
-            Math.floor(Math.random() * 4)
-          ] as any,
+          correoInstitucional: `${usuario}@municastilla.gob.pe`,
+          rol: 'REGISTRADOR' as const,
           nombres: 'Juan',
           apellidos: 'Pérez García',
           activo: true,
           passwordExpirado: false,
-          debeChangiarPassword: Math.random() < 0.2, // 20% deben cambiar
+          debeChangiarPassword: false,
           ultimoLogin: new Date().toISOString(),
         }
 
@@ -68,13 +68,8 @@ export default function PersonalMunicipalLoginPage() {
         sessionStorage.setItem('token_interno', 'mock-token-' + Date.now())
         sessionStorage.setItem('usuario_interno', JSON.stringify(mockUsuario))
 
-        // RB-LOGIN-03: Contraseña expirada
-        if (mockUsuario.debeChangiarPassword) {
-          router.push('/personal-municipal/cambiar-password')
-        } else {
-          // RB-LOGIN-02: Redirigir al dashboard interno según rol
-          router.push('/interno/dashboard')
-        }
+        // RB-LOGIN-02: Redirigir al dashboard interno
+        router.push('/interno/dashboard')
 
         setIntentosFallidos(0)
       } else {
@@ -155,20 +150,16 @@ export default function PersonalMunicipalLoginPage() {
               error={error}
             />
 
-            {/* Información adicional */}
+            {/* Credenciales de Acceso */}
             <div className="mt-8 pt-6 border-t border-gray-200 space-y-3">
-              <div className="text-xs text-gray-500 space-y-2">
-                <p>
-                  <strong>Usuarios de prueba:</strong>
-                </p>
-                <ul className="space-y-1 ml-2">
-                  <li>• Usuario: registrador | Rol: Registrador</li>
-                  <li>• Usuario: evaluador | Rol: Evaluador</li>
-                  <li>• Usuario: inspector | Rol: Inspector</li>
-                  <li>• Usuario: admin | Rol: Administrador</li>
-                  <li>• Usuario: bloqueado | Resultado: Cuenta deshabilitada</li>
-                </ul>
-                <p className="mt-2">Contraseña: cualquier contraseña válida (8+ caracteres)</p>
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <p className="text-xs font-semibold text-blue-900 mb-3">Credenciales de Acceso:</p>
+                <div className="space-y-2 text-xs text-blue-800 font-mono">
+                  <p>
+                    <strong>Usuario:</strong> registrador<br/>
+                    <strong>Contraseña:</strong> password123
+                  </p>
+                </div>
               </div>
             </div>
           </div>
