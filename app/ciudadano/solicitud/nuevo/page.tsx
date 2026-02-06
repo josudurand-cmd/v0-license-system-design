@@ -1,27 +1,28 @@
 'use client'
 
-import React from "react"
-
-import { useState } from 'react'
+import React, { useState } from "react"
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, CheckCircle } from 'lucide-react'
-import { auditLog } from '@/lib/audit'
+import { ArrowLeft } from 'lucide-react'
+import WizardForm from '@/components/wizard-form'
+import ConfirmacionRegistro from '@/components/confirmacion-registro'
+import { CheckCircle } from 'lucide-react'
 
 export default function NuevaSolicitudPage() {
   const router = useRouter()
+  const [numeroExpediente, setNumeroExpediente] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     tipoDocumento: '',
     numeroDocumento: '',
     nombreCompleto: '',
+    email: '',
+    telefono: '',
     nombreNegocio: '',
     direccion: '',
-    telefono: '',
-    email: '',
     tipoActividad: '',
     nivelRiesgo: '',
-    observaciones: '',
+    observaciones: ''
   })
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -36,6 +37,11 @@ export default function NuevaSolicitudPage() {
     setLoading(true)
 
     // Auditoría
+    const auditLog = async (log: any) => {
+      // Simulate audit log
+      console.log(log)
+    }
+
     await auditLog({
       evento: 'SOLICITUD_CREAR',
       descripcion: 'Administrado creó nueva solicitud',
@@ -51,6 +57,10 @@ export default function NuevaSolicitudPage() {
       setSubmitted(true)
       setLoading(false)
     }, 1000)
+  }
+
+  if (numeroExpediente) {
+    return <ConfirmacionRegistro numeroExpediente={numeroExpediente} />
   }
 
   if (submitted) {

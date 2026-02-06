@@ -40,6 +40,95 @@ export interface Document {
   url: string
 }
 
+// ===== WIZARD TIPOS =====
+
+export interface WizardFormData {
+  // Paso 1: Identificación del trámite
+  paso1: {
+    tipoProcedimiento: 'licencia_funcionamiento' | 'itse' | ''
+    tipoPersona: 'natural' | 'juridica' | ''
+    quienPresenta: 'titular' | 'representante' | 'apoderado' | ''
+  }
+
+  // Paso 2: Datos del Titular y Solicitante
+  paso2: {
+    titular: {
+      tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
+      numero: string
+      nombres: string
+      telefono: string
+      correo: string
+    }
+    solicitante: {
+      esDistinto: boolean
+      tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
+      numero: string
+      nombres: string
+      relacion: 'representante' | 'apoderado' | ''
+      sustatoAdjunto?: string
+    }
+  }
+
+  // Paso 3: Datos del establecimiento
+  paso3: {
+    direccion: string
+    referencia: string
+    area: number | ''
+    aforo: number | ''
+    noPisos: number | ''
+    areTotal: number | ''
+    usoLocal: string
+  }
+
+  // Paso 4: Actividad/Giro
+  paso4: {
+    giroActividad: string
+    actividadesSecundarias: string[]
+    relacionadoSalud: boolean
+    requiereAutorizacionSectorial: boolean
+    otrosFlags: Record<string, boolean>
+  }
+
+  // Paso 5: Documentos y envío
+  paso5: {
+    documentos: UploadedDocument[]
+    declaracionJuradaAceptada: boolean
+  }
+}
+
+export interface UploadedDocument {
+  id: string
+  tipo: string
+  nombre: string
+  archivo: File | null
+  estado: 'pendiente' | 'adjuntado' | 'verificado' | 'rechazado'
+  hash?: string
+}
+
+export interface RequisitosDinamicos {
+  generales: string[]
+  especiales: string[]
+  itse: string[]
+  proceduraTupaId: string
+  nivelRiesgoITSE: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+}
+
+export interface ExpedienteData {
+  id: string
+  numeroExpediente: string
+  estado: 'BORRADOR' | 'PRESENTADO' | 'REVISION' | 'EMITIDO' | 'RECHAZADO'
+  canalIngreso: 'WEB' | 'PRESENCIAL'
+  creadoPorTipo: 'ADMINISTRADO' | 'PERSONAL'
+  creadoPorSesionId?: string
+  datos: WizardFormData
+  requisitos: RequisitosDinamicos
+  fechaPresentacion?: string
+  horaPresemtacion?: string
+  constanciaPresentacionUrl?: string
+  createdAt: string
+  updatedAt: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
