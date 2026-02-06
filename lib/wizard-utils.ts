@@ -1,4 +1,79 @@
-import { RequisitosDinamicos, WizardFormData, REQUIREMENTS_BY_RISK } from './types'
+/**
+ * Valida número de documento según tipo
+ */
+export function validarDocumento(tipo: string, numero: string): { valido: boolean; error?: string } {
+  const soloNumeros = numero.replace(/\D/g, '')
+
+  if (!soloNumeros) {
+    return { valido: false, error: 'El número de documento es obligatorio' }
+  }
+
+  switch (tipo) {
+    case 'DNI':
+      if (soloNumeros.length !== 8) {
+        return { valido: false, error: 'DNI debe tener exactamente 8 dígitos' }
+      }
+      break
+    case 'CE':
+      if (soloNumeros.length < 9 || soloNumeros.length > 12) {
+        return { valido: false, error: 'Carnet de Extranjería debe tener 9-12 caracteres' }
+      }
+      break
+    case 'RUC':
+      if (soloNumeros.length !== 11) {
+        return { valido: false, error: 'RUC debe tener exactamente 11 dígitos' }
+      }
+      break
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida celular: solo números, exactamente 9 dígitos
+ */
+export function validarCelular(celular: string): { valido: boolean; error?: string } {
+  if (!celular) {
+    return { valido: true } // es opcional
+  }
+
+  const soloNumeros = celular.replace(/\D/g, '')
+
+  if (soloNumeros.length !== 9) {
+    return { valido: false, error: 'Celular debe tener exactamente 9 dígitos' }
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida correo electrónico
+ */
+export function validarCorreo(correo: string): { valido: boolean; error?: string } {
+  if (!correo) {
+    return { valido: true } // es opcional
+  }
+
+  const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!regexCorreo.test(correo)) {
+    return { valido: false, error: 'Formato de correo inválido' }
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida que al menos uno de los contactos esté presente
+ */
+export function validarAlMenosUnContacto(correo: string, celular: string): { valido: boolean; error?: string } {
+  if (!correo && !celular) {
+    return { valido: false, error: 'Debes ingresar al menos correo o celular' }
+  }
+  return { valido: true }
+}
+
+// Import WizardFormData and RequisitosDinamicos
+import { WizardFormData, RequisitosDinamicos } from './path-to-your-types';
 
 /**
  * Calcula los requisitos dinámicos según los datos del paso 3 y 4

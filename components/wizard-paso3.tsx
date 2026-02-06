@@ -11,6 +11,15 @@ interface Paso3Props {
 
 export default function Paso3({ data, onUpdate }: Paso3Props) {
   const handleChange = (field: string, value: any) => {
+    // Validación en tiempo real
+    if (field === 'direccion' && value.length > 0 && value.length < 5) {
+      // Mostrar advertencia pero permitir continuar
+    }
+    if (field === 'area' || field === 'aforo' || field === 'noPisos' || field === 'areTotal') {
+      const numValue = Number(value)
+      if (numValue < 0) return // No permitir negativos
+    }
+
     onUpdate({ ...data, [field]: value })
   }
 
@@ -24,7 +33,11 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
           value={data.direccion}
           onChange={(e) => handleChange('direccion', e.target.value)}
           placeholder="Calle, número, distrito, provincia"
+          minLength={5}
         />
+        {data.direccion.length > 0 && data.direccion.length < 5 && (
+          <p className="text-xs text-yellow-600 mt-1">La dirección debe tener al menos 5 caracteres</p>
+        )}
       </div>
 
       <div>
@@ -48,6 +61,7 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
             onChange={(e) => handleChange('area', e.target.value ? Number(e.target.value) : '')}
             placeholder="0"
             min="0"
+            step="0.1"
           />
         </div>
         <div>
@@ -72,7 +86,7 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
             value={data.noPisos}
             onChange={(e) => handleChange('noPisos', e.target.value ? Number(e.target.value) : '')}
             placeholder="1"
-            min="0"
+            min="1"
           />
         </div>
         <div>
@@ -84,29 +98,27 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
             onChange={(e) => handleChange('areTotal', e.target.value ? Number(e.target.value) : '')}
             placeholder="0"
             min="0"
+            step="0.1"
           />
         </div>
       </div>
 
       <div>
-        <Label htmlFor="usoLocal">Uso del Local (opcional)</Label>
-        <select
-          id="usoLocal"
+        <Label htmlFor="observaciones">Observaciones Adicionales (máx. 500 caracteres)</Label>
+        <textarea
+          id="observaciones"
           value={data.usoLocal}
-          onChange={(e) => handleChange('usoLocal', e.target.value)}
-          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-        >
-          <option value="">Seleccionar...</option>
-          <option value="comercial">Comercial</option>
-          <option value="industrial">Industrial</option>
-          <option value="residencial">Residencial</option>
-          <option value="mixto">Mixto</option>
-        </select>
+          onChange={(e) => handleChange('usoLocal', e.target.value.slice(0, 500))}
+          placeholder="Describe cualquier característica especial del local..."
+          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 min-h-24"
+          maxLength={500}
+        />
+        <p className="text-xs text-gray-500 mt-1">{data.usoLocal.length}/500 caracteres</p>
       </div>
 
       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
         <p className="text-sm text-blue-900">
-          <strong>Importante:</strong> La información del establecimiento ayuda a determinar los requisitos y el nivel de seguridad (ITSE) necesario.
+          <strong>Importante:</strong> Los datos del establecimiento (ubicación, área, aforo) son fundamentales para determinar los requisitos aplicables y el nivel de riesgo ITSE.
         </p>
       </div>
     </div>

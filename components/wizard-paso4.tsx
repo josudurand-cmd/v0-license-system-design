@@ -42,12 +42,39 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
               {tipo.name}
             </option>
           ))}
+          <option value="otra">Otra</option>
         </select>
       </div>
 
+      {/* Campo condicional: Si selecciona "Otra" */}
+      {data.giroActividad === 'otra' && (
+        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <Label htmlFor="especifiqueRubro">Especifique su rubro/actividad *</Label>
+          <input
+            id="especifiqueRubro"
+            type="text"
+            value={data.otrosFlags['especifiqueRubro'] ? (data as any).especifiqueRubroTexto : ''}
+            onChange={(e) => {
+              const texto = e.target.value.slice(0, 100)
+              onUpdate({
+                ...data,
+                otrosFlags: { ...data.otrosFlags, especifiqueRubro: !!texto },
+              })
+              // En una app real, guardarías el texto en otro lugar
+              ;(data as any).especifiqueRubroTexto = texto
+            }}
+            placeholder="Ej.: Taller de motos, imprenta, cine, etc."
+            minLength={3}
+            maxLength={100}
+            className="mt-1 w-full px-3 py-2 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+          />
+          <p className="text-xs text-yellow-900 mt-1">Mínimo 3 caracteres, máximo 100</p>
+        </div>
+      )}
+
       <div>
         <Label className="text-base font-semibold mb-3 block">¿Cuenta con actividades secundarias?</Label>
-        <p className="text-sm text-gray-600 mb-3">Selecciona todas las que apliquen</p>
+        <p className="text-sm text-gray-600 mb-3">Selecciona todas las que apliquen (opcional)</p>
         <div className="space-y-2">
           {BUSINESS_TYPES.map((tipo) => (
             <label key={tipo.id} className="flex items-center gap-2 cursor-pointer">
@@ -82,8 +109,11 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
               onChange={(e) => handleChange('relacionadoSalud', e.target.checked)}
               className="w-4 h-4 text-green-600"
             />
-            <span className="text-sm">¿Relacionado a salud?</span>
+            <span className="text-sm">¿Relacionado con salud?</span>
           </label>
+          {data.relacionadoSalud && (
+            <p className="text-xs text-blue-600 ml-6">Se solicitará título profesional vigente</p>
+          )}
 
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -94,11 +124,14 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
             />
             <span className="text-sm">¿Requiere autorización sectorial?</span>
           </label>
+          {data.requiereAutorizacionSectorial && (
+            <p className="text-xs text-blue-600 ml-6">Se solicitará autorización del sector correspondiente</p>
+          )}
         </div>
       </div>
 
       {/* Preview de requisitos dinámicos */}
-      {data.giroActividad && (
+      {data.giroActividad && data.giroActividad !== 'otra' && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
           <h4 className="font-semibold text-green-900 mb-3">Requisitos Calculados (Preview)</h4>
           <div className="space-y-4 text-sm">
@@ -127,13 +160,14 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
             )}
 
             {requisitos.itse.length > 0 && (
-              <div>
-                <p className="font-semibold text-green-900">
-                  ITSE (Nivel: <span className="uppercase">{requisitos.nivelRiesgoITSE}</span>):
+              <div className="p-3 bg-yellow-50 border border-yellow-200 rounded">
+                <p className="font-semibold text-yellow-900">
+                  ITSE (Nivel: <span className="uppercase font-bold">{requisitos.nivelRiesgoITSE}</span>)
                 </p>
-                <ul className="list-disc list-inside mt-1">
+                <p className="text-xs text-yellow-700 mt-1">Se requerirán inspecciones y documentos técnicos adicionales</p>
+                <ul className="list-disc list-inside mt-2">
                   {requisitos.itse.map((req, idx) => (
-                    <li key={idx} className="text-green-700">
+                    <li key={idx} className="text-yellow-700 text-sm">
                       {req}
                     </li>
                   ))}
@@ -141,6 +175,14 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {data.giroActividad === 'otra' && (
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <p className="text-sm text-blue-900">
+            <strong>Nota:</strong> Para actividades no listadas, completaremos la evaluación de requisitos una vez recibida tu solicitud.
+          </p>
         </div>
       )}
     </div>
