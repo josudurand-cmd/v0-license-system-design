@@ -116,17 +116,107 @@ export interface RequisitosDinamicos {
 export interface ExpedienteData {
   id: string
   numeroExpediente: string
-  estado: 'BORRADOR' | 'PRESENTADO' | 'REVISION' | 'EMITIDO' | 'RECHAZADO'
+  estado: 'BORRADOR' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVADO' | 'APROBADO' | 'EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
+  etapa: string
   canalIngreso: 'WEB' | 'PRESENCIAL'
   creadoPorTipo: 'ADMINISTRADO' | 'PERSONAL'
   creadoPorSesionId?: string
   datos: WizardFormData
   requisitos: RequisitosDinamicos
   fechaPresentacion?: string
-  horaPresemtacion?: string
+  horaPresentacion?: string
   constanciaPresentacionUrl?: string
+  observaciones?: Observacion[]
+  historialEventos?: EventoHistorial[]
+  documentoEmitido?: DocumentoEmitido
   createdAt: string
   updatedAt: string
+}
+
+export interface Observacion {
+  id: string
+  tipo: 'REQUISITO_FALTANTE' | 'INFORMACION_INCOMPLETA' | 'DOCUMENTO_RECHAZADO' | 'ACLARACION_REQUERIDA'
+  titulo: string
+  descripcion: string
+  requisitoId?: string
+  documentoId?: string
+  accionRequerida: 'ADJUNTAR' | 'REEMPLAZAR' | 'ACLARAR' | 'SUBSANAR'
+  plazoResolucion?: string
+  fechaRegistro: string
+  estado: 'PENDIENTE' | 'SUBSANADO'
+}
+
+export interface EventoHistorial {
+  id: string
+  evento: 'CREADO' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVACION_EMITIDA' | 'OBSERVACION_SUBSANADA' | 'APROBADO' | 'DOCUMENTO_EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
+  descripcion: string
+  etapa: string
+  timestamp: string
+  usuario?: string
+  notas?: string
+}
+
+export interface DocumentoEmitido {
+  id: string
+  tipo: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE'
+  numeroDocumento: string
+  fechaEmision: string
+  codigoVerificacion: string
+  qrUrl?: string
+  url: string
+  firmaUrl?: string
+}
+
+// Estados disponibles en flujo
+export const ESTADOS_EXPEDIENTE = {
+  BORRADOR: {
+    label: 'Borrador',
+    color: 'gray',
+    icono: 'FileText',
+    descripcion: 'Tu solicitud está incompleta',
+  },
+  PRESENTADO: {
+    label: 'Presentado',
+    color: 'blue',
+    icono: 'Send',
+    descripcion: 'Solicitud recibida y registrada',
+  },
+  EN_REVISION: {
+    label: 'En Revisión',
+    color: 'yellow',
+    icono: 'Eye',
+    descripcion: 'En evaluación por la municipalidad',
+  },
+  OBSERVADO: {
+    label: 'Observado',
+    color: 'red',
+    icono: 'AlertCircle',
+    descripcion: 'Requiere subsanación de documentos',
+  },
+  APROBADO: {
+    label: 'Aprobado',
+    color: 'green',
+    icono: 'CheckCircle',
+    descripcion: 'Aprobado, en proceso de emisión',
+  },
+  EMITIDO: {
+    label: 'Emitido',
+    color: 'green',
+    icono: 'Award',
+    descripcion: 'Documento emitido',
+  },
+  DENEGADO: {
+    label: 'Denegado',
+    color: 'red',
+    icono: 'XCircle',
+    descripcion: 'Solicitud denegada',
+  },
+  ARCHIVADO: {
+    label: 'Archivado',
+    color: 'gray',
+    icono: 'Archive',
+    descripcion: 'Expediente archivado',
+  },
 }
 
 // Tipos de negocio disponibles

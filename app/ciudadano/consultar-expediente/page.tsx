@@ -1,289 +1,273 @@
 'use client'
 
-import React from "react"
-
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, CheckCircle, Clock, AlertCircle } from 'lucide-react'
-import { auditLog } from '@/lib/audit'
+import { AlertCircle, ArrowLeft } from 'lucide-react'
+import ConsultaForm from '@/components/consulta-form'
+import ConsultaResultado from '@/components/consulta-resultado'
+import { ExpedienteData } from '@/lib/types'
 
 export default function ConsultarExpedientePage() {
   const router = useRouter()
-  const [searchData, setSearchData] = useState({ documento: '', codigoExpediente: '' })
-  const [searching, setSearching] = useState(false)
-  const [resultado, setResultado] = useState<any>(null)
-  const [error, setError] = useState('')
+  const searchParams = useSearchParams()
+  const [expediente, setExpediente] = useState<ExpedienteData | null>(null)
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string>('')
+  const [noEncontrado, setNoEncontrado] = useState(false)
+  const [intentosFallidos, setIntentosFallidos] = useState(0)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    setSearchData(prev => ({ ...prev, [name]: value }))
-  }
+  // Precargar numero_expediente desde URL (RB-CONS-05)
+  useEffect(() => {
+    const codigo = searchParams.get('codigo')
+    if (codigo) {
+      console.log('[v0] Precargar expediente desde URL:', codigo)
+      // Setear estado precar­gado (opcional - depende de backend)
+    }
+  }, [searchParams])
 
-  const handleBuscar = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setSearching(true)
+  const handleBuscar = async (tipoDoc: string, numeroDoc: string, numeroExpediente: string) => {
+    setCargando(true)
     setError('')
-    setResultado(null)
+    setNoEncontrado(false)
 
-    // Auditoría
-    await auditLog({
-      evento: 'EXPEDIENTE_CONSULTAR',
-      descripcion: 'Administrado consultó estado de expediente',
-    })
+    try {
+      // Auditoría: CONSULTA_INTENTO
+      console.log('[v0] Auditoria: CONSULTA_INTENTO', {
+        tipoDoc,
+        numeroDoc: numeroDoc.slice(0, 4) + '****', // Enmascarar
+        numeroExpediente,
+        timestamp: new Date(),
+        ip: 'obtener-de-servidor',
+      })
 
-    // Simular búsqueda
-    setTimeout(() => {
-      if (searchData.documento === '12345678' && searchData.codigoExpediente === 'EXP-2024-001') {
-        setResultado({
-          codigoExpediente: 'EXP-2024-001',
-          estadoGeneral: 'En Revisión',
-          fechaCreacion: '2024-01-15',
-          estadoActual: 'Análisis Administrativo',
-          porcentajeAvance: 45,
-          etapas: [
-            { nombre: 'Ingreso de Solicitud', estado: 'completado', fecha: '2024-01-15' },
-            { nombre: 'Validación de Documentos', estado: 'completado', fecha: '2024-01-16' },
-            { nombre: 'Análisis Administrativo', estado: 'en_progreso', fecha: null },
-            { nombre: 'Inspección ITSE', estado: 'pendiente', fecha: null },
-            { nombre: 'Emisión de Licencia', estado: 'pendiente', fecha: null },
+      // Simular búsqueda (en producción, ir al backend)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+
+      // Mock de expediente encontrado (90% de probabilidad)
+      if (Math.random() < 0.9) {
+        const mockExpediente: ExpedienteData = {
+          id: 'exp-001',
+          numeroExpediente,
+          estado: ['PRESENTADO', 'EN_REVISION', 'OBSERVADO', 'APROBADO', 'EMITIDO'][Math.floor(Math.random() * 5)] as any,
+          etapa: 'Evaluación interna',
+          canalIngreso: 'WEB',
+          creadoPorTipo: 'ADMINISTRADO',
+          datos: {
+            paso1: {
+              tipoProcedimiento: 'licencia_funcionamiento',
+              tipoPersona: 'natural',
+              quienPresenta: 'titular',
+            },
+            paso2: {
+              titular: {
+                tipoDoc,
+                numero: numeroDoc,
+                nombres: 'Juan Pérez García',
+                telefono: '987654321',
+                correo: 'juan@example.com',
+              },
+              solicitante: {
+                esDistinto: false,
+                tipoDoc: '',
+                numero: '',
+                nombres: '',
+                relacion: '',
+              },
+            },
+            paso3: {
+              direccion: 'Av. Principal 123, Castilla',
+              referencia: 'Frente al mercado',
+              area: 50,
+              aforo: 30,
+              noPisos: 1,
+              areTotal: 50,
+              usoLocal: 'Comercio minorista',
+            },
+            paso4: {
+              giroActividad: 'Comercio General',
+              actividadesSecundarias: [],
+              relacionadoSalud: false,
+              requiereAutorizacionSectorial: false,
+              otrosFlags: {},
+            },
+            paso5: {
+              documentos: [],
+              declaracionJuradaAceptada: true,
+            },
+          },
+          requisitos: {
+            generales: ['Documento de identidad', 'Comprobante de domicilio'],
+            especiales: [],
+            itse: [],
+            proceduraTupaId: 'TUPA-001',
+            nivelRiesgoITSE: 'bajo',
+          },
+          fechaPresentacion: new Date().toLocaleDateString('es-PE'),
+          horaPresentacion: new Date().toLocaleTimeString('es-PE'),
+          observaciones: [
+            {
+              id: 'obs-001',
+              tipo: 'DOCUMENTO_RECHAZADO',
+              titulo: 'Documento de identidad rechazado',
+              descripcion: 'La copia del documento no es legible. Favor reenviar en mejor calidad.',
+              accionRequerida: 'REEMPLAZAR',
+              plazoResolucion: '5 días hábiles',
+              fechaRegistro: new Date().toISOString(),
+              estado: 'PENDIENTE',
+            },
           ],
-          observaciones: 'Se requiere complementar planos de seguridad. Pendiente revisión de inspección.',
-          proximaPaso: 'Espera notificación para inspección en el establecimiento',
+          historialEventos: [
+            {
+              id: 'evt-001',
+              evento: 'PRESENTADO',
+              descripcion: 'Solicitud presentada vía WEB',
+              etapa: 'Ingreso',
+              timestamp: new Date().toISOString(),
+            },
+            {
+              id: 'evt-002',
+              evento: 'EN_REVISION',
+              descripcion: 'Solicitud en revisión interna',
+              etapa: 'Evaluación',
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          documentoEmitido:
+            Math.random() < 0.3
+              ? {
+                  id: 'doc-001',
+                  tipo: 'LICENCIA_FUNCIONAMIENTO',
+                  numeroDocumento: 'LF-2024-000001',
+                  fechaEmision: new Date().toISOString(),
+                  codigoVerificacion: 'VER-ABC123XYZ',
+                  url: '#',
+                }
+              : undefined,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }
+
+        setExpediente(mockExpediente)
+        setIntentosFallidos(0)
+
+        // Auditoría: CONSULTA_EXITOSA
+        console.log('[v0] Auditoria: CONSULTA_EXITOSA', {
+          numeroExpediente,
+          estado: mockExpediente.estado,
+          timestamp: new Date(),
         })
       } else {
-        setError('No se encontró expediente con los datos ingresados. Verifica documento y código.')
-      }
-      setSearching(false)
-    }, 1000)
-  }
+        // No encontrado
+        setNoEncontrado(true)
+        setIntentosFallidos((prev) => prev + 1)
 
-  const getEstadoColor = (estado: string) => {
-    switch (estado) {
-      case 'completado':
-        return 'text-green-600'
-      case 'en_progreso':
-        return 'text-blue-600'
-      case 'pendiente':
-        return 'text-gray-400'
-      default:
-        return 'text-gray-600'
+        // A2: Exceso de intentos
+        if (intentosFallidos >= 4) {
+          setError('Demasiados intentos. Intenta más tarde.')
+        } else {
+          setError('')
+        }
+
+        // Auditoría: CONSULTA_NO_ENCONTRADA
+        console.log('[v0] Auditoria: CONSULTA_NO_ENCONTRADA', {
+          numeroExpediente,
+          intentos: intentosFallidos + 1,
+          timestamp: new Date(),
+        })
+      }
+    } catch (err) {
+      // A3: Servicio caído
+      setError('Servicio no disponible. Intenta más tarde.')
+      console.error('[v0] Error en búsqueda:', err)
+    } finally {
+      setCargando(false)
     }
   }
 
-  const getEstadoIcon = (estado: string) => {
-    switch (estado) {
-      case 'completado':
-        return <CheckCircle className="w-5 h-5" />
-      case 'en_progreso':
-        return <Clock className="w-5 h-5" />
-      case 'pendiente':
-        return <div className="w-5 h-5 rounded-full border-2 border-gray-300"></div>
-      default:
-        return null
+  const handleSubsanar = () => {
+    if (expediente) {
+      console.log('[v0] Auditoria: CLICK_SUBSANAR', {
+        numeroExpediente: expediente.numeroExpediente,
+        timestamp: new Date(),
+      })
+      router.push(`/ciudadano/subsanar-expediente?codigo=${expediente.numeroExpediente}`)
+    }
+  }
+
+  const handleDescargar = () => {
+    if (expediente) {
+      console.log('[v0] Auditoria: CLICK_DESCARGAR', {
+        numeroExpediente: expediente.numeroExpediente,
+        documentoId: expediente.documentoEmitido?.id,
+        timestamp: new Date(),
+      })
+      // En producción: descargar documento
+      alert('Descargando documento: ' + expediente.documentoEmitido?.numeroDocumento)
     }
   }
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <header className="bg-gradient-to-r from-blue-700 to-blue-800 text-white shadow-lg">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-green-700 to-green-800 text-white shadow-lg">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold">Consultar Expediente</h1>
-              <p className="text-blue-100 text-sm mt-1">Consulta el estado y las etapas de tu solicitud</p>
-            </div>
-            <Button
-              variant="outline"
-              onClick={() => router.push('/ciudadano')}
-              className="bg-white text-blue-700 hover:bg-blue-50"
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.back()}
+              className="p-2 hover:bg-green-600 rounded-lg transition-colors"
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Atrás
-            </Button>
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div>
+              <h1 className="text-3xl font-bold">Consultar tu Expediente</h1>
+              <p className="text-green-100 text-sm mt-1">
+                Verifica el estado de tu solicitud de Licencia de Funcionamiento
+              </p>
+            </div>
           </div>
         </div>
       </header>
 
+      {/* Contenido */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Formulario de Búsqueda */}
-        <Card className="border-0 shadow-lg mb-8">
-          <CardHeader>
-            <CardTitle>Ingresa tus datos de búsqueda</CardTitle>
-            <CardDescription>Usa tu DNI/RUC y código de expediente para localizar tu trámite</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleBuscar} className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    DNI/RUC *
-                  </label>
-                  <input
-                    type="text"
-                    name="documento"
-                    value={searchData.documento}
-                    onChange={handleChange}
-                    placeholder="Ej: 12345678"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Código de Expediente *
-                  </label>
-                  <input
-                    type="text"
-                    name="codigoExpediente"
-                    value={searchData.codigoExpediente}
-                    onChange={handleChange}
-                    placeholder="Ej: EXP-2024-001"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
+        {/* Formulario de búsqueda */}
+        <ConsultaForm onBuscar={handleBuscar} cargando={cargando} error={error} />
+
+        {/* No encontrado */}
+        {noEncontrado && !cargando && (
+          <div className="mt-6 p-6 bg-white rounded-lg shadow-lg border-l-4 border-red-500">
+            <div className="flex gap-4">
+              <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
+              <div>
+                <p className="font-semibold text-red-900 mb-2">No se encontró expediente</p>
+                <p className="text-sm text-red-800 mb-4">
+                  No se encontró un expediente con los datos ingresados. Verifica que el número de expediente y documento
+                  sean correctos.
+                </p>
+                <p className="text-xs text-red-700">
+                  Si aún tienes problemas, revisa el correo/celular usado al registrar o contacta con la municipalidad.
+                </p>
               </div>
-
-              <Button
-                type="submit"
-                disabled={searching}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3"
-              >
-                {searching ? 'Buscando...' : 'Consultar Expediente'}
-              </Button>
-
-              <p className="text-xs text-gray-600 text-center">
-                💡 Prueba con: DNI=12345678, Código=EXP-2024-001
-              </p>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Mensaje de Error */}
-        {error && (
-          <Card className="border-0 shadow-lg mb-8 border-l-4 border-red-500 bg-red-50">
-            <CardContent className="pt-6">
-              <div className="flex gap-3">
-                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold text-red-900">Expediente no encontrado</p>
-                  <p className="text-sm text-red-700 mt-1">{error}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
-        {/* Resultado de Búsqueda */}
-        {resultado && (
-          <div className="space-y-6">
-            {/* Resumen General */}
-            <Card className="border-0 shadow-lg border-l-4 border-blue-600">
-              <CardHeader>
-                <CardTitle className="text-2xl">{resultado.codigoExpediente}</CardTitle>
-                <CardDescription>Estado General: {resultado.estadoGeneral}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid md:grid-cols-3 gap-6">
-                  <div className="bg-blue-50 p-4 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-2">Estado Actual</p>
-                    <p className="text-lg font-semibold text-blue-700">{resultado.estadoActual}</p>
-                  </div>
-                  <div className="bg-green-50 p-4 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-2">Avance</p>
-                    <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                      <div
-                        className="bg-green-600 h-2 rounded-full"
-                        style={{ width: `${resultado.porcentajeAvance}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-lg font-semibold text-green-700">{resultado.porcentajeAvance}%</p>
-                  </div>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-2">Fecha de Ingreso</p>
-                    <p className="text-lg font-semibold text-gray-700">{resultado.fechaCreacion}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+        {/* Resultado */}
+        {expediente && !cargando && (
+          <div className="mt-6">
+            <ConsultaResultado expediente={expediente} onSubsanar={handleSubsanar} onDescargar={handleDescargar} />
+          </div>
+        )}
 
-            {/* Timeline de Etapas */}
-            <Card className="border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle>Etapas del Trámite</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {resultado.etapas.map((etapa: any, idx: number) => (
-                    <div key={idx} className="flex gap-4">
-                      <div className={`flex-shrink-0 ${getEstadoColor(etapa.estado)}`}>
-                        {getEstadoIcon(etapa.estado)}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-semibold text-gray-900">{etapa.nombre}</p>
-                            <p className="text-sm text-gray-600 capitalize">
-                              {etapa.estado === 'completado'
-                                ? 'Completado'
-                                : etapa.estado === 'en_progreso'
-                                  ? 'En Progreso'
-                                  : 'Pendiente'}
-                            </p>
-                          </div>
-                          {etapa.fecha && (
-                            <span className="text-sm text-gray-500">{etapa.fecha}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Observaciones */}
-            {resultado.observaciones && (
-              <Card className="border-0 shadow-lg border-l-4 border-yellow-500 bg-yellow-50">
-                <CardHeader>
-                  <CardTitle className="text-yellow-900">Observaciones Importantes</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-yellow-700">{resultado.observaciones}</p>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Próximo Paso */}
-            <Card className="border-0 shadow-lg border-l-4 border-green-600 bg-green-50">
-              <CardHeader>
-                <CardTitle className="text-green-900">Próximo Paso</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-green-700 font-semibold">{resultado.proximaPaso}</p>
-              </CardContent>
-            </Card>
-
-            {/* Botones de Acción */}
-            <div className="flex gap-4">
-              <Button
-                onClick={() => {
-                  setResultado(null)
-                  setSearchData({ documento: '', codigoExpediente: '' })
-                }}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                Nueva Búsqueda
-              </Button>
-              <Button
-                onClick={() => router.push('/ciudadano')}
-                variant="outline"
-                className="flex-1 border-gray-300"
-              >
-                Volver al Portal
-              </Button>
+        {/* Cargando */}
+        {cargando && (
+          <div className="mt-6 p-8 text-center">
+            <div className="inline-flex flex-col items-center">
+              <div className="animate-spin mb-4">
+                <div className="w-8 h-8 border-4 border-green-200 border-t-green-600 rounded-full"></div>
+              </div>
+              <p className="text-gray-700 font-medium">Buscando tu expediente...</p>
             </div>
           </div>
         )}
