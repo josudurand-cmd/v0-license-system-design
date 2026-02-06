@@ -73,7 +73,7 @@ export default function LandingPage() {
         'PENDING_AUTH',
         'Usuario selecciona acceso como personal municipal'
       )
-      router.push('/login')
+      router.push('/personal-municipal/login')
     }
   }
 

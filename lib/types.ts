@@ -308,6 +308,56 @@ export interface EventoVerificacionQR {
   notas?: string
 }
 
+// ===== AUTENTICACION PERSONAL MUNICIPAL TIPOS =====
+
+export type RoleInterno = 'REGISTRADOR' | 'EVALUADOR' | 'INSPECTOR' | 'ADMINISTRADOR'
+
+export interface UsuarioInterno {
+  id: string
+  usuarioNombre: string  // nombre de usuario (username)
+  correoInstitucional: string
+  rol: RoleInterno
+  nombres: string
+  apellidos: string
+  activo: boolean
+  passwordExpirado?: boolean
+  debeChangiarPassword?: boolean
+  ultimoLogin?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SesionInterno {
+  id: string
+  usuarioId: string
+  token: string
+  expiresAt: string
+  ipOrigen: string
+  userAgent: string
+  activa: boolean
+  createdAt: string
+}
+
+export interface EventoLoginInterno {
+  id: string
+  evento: 'LOGIN_INTENTO' | 'LOGIN_EXITOSO' | 'LOGIN_FALLIDO' | 'LOGIN_BLOQUEADO' | 'LOGOUT'
+  timestamp: string
+  ip: string
+  userAgent: string
+  usuarioNombre?: string
+  resultado: 'OK' | 'FAIL' | 'BLOQUEADO'
+  motivo?: string  // sin información sensible
+}
+
+export interface ResultadoLoginInterno {
+  exitoso: boolean
+  mensaje: string
+  token?: string
+  usuario?: Omit<UsuarioInterno, 'passwordHash'>
+  debeChangiarPassword?: boolean
+  sesionId?: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
