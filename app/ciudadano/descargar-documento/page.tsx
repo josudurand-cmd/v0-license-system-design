@@ -1,358 +1,256 @@
 'use client'
 
-import React from "react"
-
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, Download, AlertCircle, CheckCircle, QrCode } from 'lucide-react'
-import { auditLog } from '@/lib/audit'
+import { ArrowLeft, AlertCircle } from 'lucide-react'
+import DescargaForm from '@/components/descarga-form'
+import DescargaResultado from '@/components/descarga-resultado'
+import { ResultadoBusquedaDescarga, DocumentoEmitido } from '@/lib/types'
 
 export default function DescargarDocumentoPage() {
   const router = useRouter()
-  const [verificationData, setVerificationData] = useState({ documento: '', codigoExpediente: '' })
-  const [verifying, setVerifying] = useState(false)
-  const [documento, setDocumento] = useState<any>(null)
-  const [error, setError] = useState('')
+  const [resultado, setResultado] = useState<ResultadoBusquedaDescarga | null>(null)
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string>('')
+  const [intentosFallidos, setIntentosFallidos] = useState(0)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    setVerificationData(prev => ({ ...prev, [name]: value }))
-  }
-
-  const handleVerificar = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setVerifying(true)
+  const handleBuscar = async (tipoDoc: string, numeroDoc: string, numeroExpediente: string) => {
+    setCargando(true)
     setError('')
-    setDocumento(null)
+    setResultado(null)
 
-    // Auditoría
-    await auditLog({
-      evento: 'DOCUMENTO_VERIFICAR_DESCARGA',
-      descripcion: 'Administrado intentó descargar documento',
-    })
+    try {
+      // Auditoría: DESCARGA_INTENTO
+      console.log('[v0] Auditoria: DESCARGA_INTENTO', {
+        tipoDoc,
+        numeroDoc: numeroDoc.slice(0, 3) + '****',  // Enmascarar
+        numeroExpediente,
+        timestamp: new Date(),
+        ip: 'obtener-de-servidor',
+      })
 
-    // Simular búsqueda
-    setTimeout(() => {
-      if (verificationData.documento === '12345678' && verificationData.codigoExpediente === 'EXP-2024-001') {
-        setDocumento({
-          codigoExpediente: 'EXP-2024-001',
-          nombreDocumento: 'Licencia de Funcionamiento',
-          estado: 'emitido',
-          fechaEmision: '2024-02-20',
-          fechaVencimiento: '2025-02-20',
-          numeroLicencia: 'LF-2024-0001',
-          negocio: 'Tienda de Abarrotes "Mi Negocio"',
-          propietario: 'Juan Pérez García',
-          direccion: 'Av. Principal 123, Castilla',
-          qr: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=LF-2024-0001',
-          puedeDescargar: true,
+      // Simular búsqueda (en producción, ir al backend)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+
+      // A3: Exceso de intentos
+      if (intentosFallidos >= 5) {
+        setError('Demasiados intentos. Intenta más tarde.')
+        console.log('[v0] Auditoria: INTENTOS_EXCEDIDOS', {
+          tipoDoc,
+          numeroExpediente,
+          intentos: intentosFallidos + 1,
+          timestamp: new Date(),
         })
-      } else if (verificationData.documento === '87654321' && verificationData.codigoExpediente === 'EXP-2024-002') {
-        setDocumento({
-          codigoExpediente: 'EXP-2024-002',
-          nombreDocumento: 'Licencia de Funcionamiento',
-          estado: 'en_revision',
-          negocio: 'Restaurante "El Sabor"',
-          propietario: 'María González López',
-          puedeDescargar: false,
-          mensajeEstado: 'El documento aún se encuentra en proceso de revisión. No puede ser descargado en este momento. Estado actual: Análisis Administrativo (45% completado)',
+        return
+      }
+
+      // Mock: 80% de éxito (para probar flujos)
+      if (Math.random() < 0.8) {
+        const mockResultado: ResultadoBusquedaDescarga = {
+          expedienteEncontrado: true,
+          numeroExpediente,
+          estado: 'EMITIDO',
+          titularNombres: 'Juan Pérez García',
+          establecimientoDireccion: 'Av. Principal 123, Castilla',
+          documentos: [
+            {
+              id: 'doc-001',
+              tipo: 'LICENCIA_FUNCIONAMIENTO',
+              numeroDocumento: 'LF-2024-000001',
+              fechaEmision: new Date().toISOString(),
+              codigoVerificacion: 'VER-ABC123XYZ',
+              qrData: `https://verify.municastilla.gob.pe/doc/VER-ABC123XYZ`,
+              url: '/docs/licencia-001.pdf',
+              estado: 'EMITIDO',
+            },
+            // Mostrar ITSE solo 50% de las veces (RB-DESC-02)
+            ...(Math.random() < 0.5
+              ? [
+                  {
+                    id: 'doc-002',
+                    tipo: 'ITSE' as const,
+                    numeroDocumento: 'ITSE-2024-000001',
+                    fechaEmision: new Date().toISOString(),
+                    codigoVerificacion: 'VER-DEF456UVW',
+                    qrData: `https://verify.municastilla.gob.pe/doc/VER-DEF456UVW`,
+                    url: '/docs/itse-001.pdf',
+                    estado: 'EMITIDO' as const,
+                  },
+                ]
+              : []),
+          ],
+        }
+
+        setResultado(mockResultado)
+        setIntentosFallidos(0)
+
+        // Auditoría: DESCARGA_ENCONTRADA
+        console.log('[v0] Auditoria: DESCARGA_ENCONTRADA', {
+          numeroExpediente,
+          cantidadDocumentos: mockResultado.documentos.length,
+          timestamp: new Date(),
         })
       } else {
-        setError('No se encontró documento con los datos ingresados. Verifica documento y código de expediente.')
+        // No encontrado
+        setResultado({
+          expedienteEncontrado: false,
+          mencionError: 'No se encontró documento con los datos ingresados',
+          documentos: [],
+        })
+        setIntentosFallidos((prev) => prev + 1)
+
+        // Auditoría: DESCARGA_NO_ENCONTRADA
+        console.log('[v0] Auditoria: DESCARGA_NO_ENCONTRADA', {
+          numeroExpediente,
+          intentos: intentosFallidos + 1,
+          timestamp: new Date(),
+        })
       }
-      setVerifying(false)
-    }, 1000)
+    } catch (err) {
+      // A4: Error al servir
+      setError('Servicio no disponible. Intenta más tarde.')
+      console.error('[v0] Error en búsqueda:', err)
+
+      // Auditoría: DESCARGA_ERROR_SERVICIO
+      console.log('[v0] Auditoria: DESCARGA_ERROR_SERVICIO', {
+        error: err instanceof Error ? err.message : 'Error desconocido',
+        timestamp: new Date(),
+      })
+    } finally {
+      setCargando(false)
+    }
   }
 
-  const handleDescargar = async () => {
-    await auditLog({
-      evento: 'DOCUMENTO_DESCARGAR',
-      descripcion: 'Administrado descargó documento',
-    })
+  const handleDescargar = async (documentoId: string, tipo: string) => {
+    try {
+      // Simular descarga
+      await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    // Simular descarga
-    alert(`Descargando: ${documento.numeroLicencia}.pdf`)
+      // En producción: llamar a endpoint autenticado para obtener URL temporal
+      // const urlTemporal = await fetch(`/api/documentos/${documentoId}/download`, ...)
+
+      // Mock: Simular descarga
+      const link = document.createElement('a')
+      link.href = '#'
+      link.download = `documento-${documentoId}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+
+      console.log('[v0] Documento descargado:', { documentoId, tipo })
+    } catch (err) {
+      console.error('Error en descarga:', err)
+      setError('No se pudo descargar el documento. Intenta nuevamente.')
+    }
+  }
+
+  const handleConsultar = () => {
+    if (resultado?.numeroExpediente) {
+      router.push(`/ciudadano/consultar-expediente?codigo=${resultado.numeroExpediente}`)
+    }
   }
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <header className="bg-gradient-to-r from-yellow-700 to-yellow-800 text-white shadow-lg">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-green-700 to-green-800 text-white shadow-lg">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold">Descargar Documento</h1>
-              <p className="text-yellow-100 text-sm mt-1">Descarga tu licencia emitida con QR verificable</p>
+          <div className="flex items-center gap-4">
+            <img
+              src="/images/municipalidad-castilla-logo.jpg"
+              alt="Municipalidad de Castilla"
+              className="w-16 h-16 rounded-full shadow-md"
+            />
+            <div className="flex-1">
+              <p className="text-sm text-green-100">Municipalidad Distrital de Castilla</p>
+              <h1 className="text-3xl font-bold">Descargar Documento Oficial</h1>
+              <p className="text-green-100 text-sm mt-1">
+                Licencia de Funcionamiento e ITSE con QR de verificación
+              </p>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => router.push('/ciudadano')}
-              className="bg-white text-yellow-700 hover:bg-yellow-50"
+            <button
+              onClick={() => router.back()}
+              className="p-2 hover:bg-green-600 rounded-lg transition-colors"
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Atrás
-            </Button>
+              <ArrowLeft className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </header>
 
+      {/* Contenido */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Formulario de Verificación */}
-        <Card className="border-0 shadow-lg mb-8">
-          <CardHeader>
-            <CardTitle>Verifica tu identidad</CardTitle>
-            <CardDescription>Ingresa tus datos para descargar tu documento emitido</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleVerificar} className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    DNI/RUC *
-                  </label>
-                  <input
-                    type="text"
-                    name="documento"
-                    value={verificationData.documento}
-                    onChange={handleChange}
-                    placeholder="Ej: 12345678"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Código de Expediente *
-                  </label>
-                  <input
-                    type="text"
-                    name="codigoExpediente"
-                    value={verificationData.codigoExpediente}
-                    onChange={handleChange}
-                    placeholder="Ej: EXP-2024-001"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500"
-                  />
-                </div>
+        {/* Formulario de búsqueda */}
+        {!resultado && <DescargaForm onBuscar={handleBuscar} cargando={cargando} error={error} />}
+
+        {/* Cargando */}
+        {cargando && (
+          <div className="text-center py-12">
+            <div className="inline-flex flex-col items-center">
+              <div className="animate-spin mb-4">
+                <div className="w-8 h-8 border-4 border-green-200 border-t-green-600 rounded-full"></div>
               </div>
-
-              <Button
-                type="submit"
-                disabled={verifying}
-                className="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-3"
-              >
-                {verifying ? 'Verificando...' : 'Verificar y Buscar Documento'}
-              </Button>
-
-              <p className="text-xs text-gray-600 text-center">
-                💡 Prueba con:
-                <br />
-                DNI=12345678, Código=EXP-2024-001 (emitido)
-                <br />
-                DNI=87654321, Código=EXP-2024-002 (en revisión)
-              </p>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Mensaje de Error */}
-        {error && (
-          <Card className="border-0 shadow-lg mb-8 border-l-4 border-red-500 bg-red-50">
-            <CardContent className="pt-6">
-              <div className="flex gap-3">
-                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold text-red-900">No se encontró documento</p>
-                  <p className="text-sm text-red-700 mt-1">{error}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              <p className="text-gray-700 font-medium">Buscando tu documento…</p>
+              <p className="text-sm text-gray-500 mt-2">Por favor espera mientras validamos tus datos</p>
+            </div>
+          </div>
         )}
 
-        {/* Resultado de Verificación */}
-        {documento && (
-          <div className="space-y-6">
-            {/* Estado del Documento */}
-            {documento.puedeDescargar ? (
-              <>
-                {/* Documento Emitido */}
-                <Card className="border-0 shadow-lg border-l-4 border-green-600 bg-green-50">
-                  <CardHeader>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-6 h-6 text-green-600" />
-                      <CardTitle className="text-green-900">Documento Disponible para Descarga</CardTitle>
-                    </div>
-                  </CardHeader>
-                </Card>
+        {/* No encontrado */}
+        {resultado && !resultado.expedienteEncontrado && !cargando && (
+          <div className="bg-white rounded-lg shadow-lg p-6 border-l-4 border-red-500">
+            <div className="flex gap-4">
+              <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
+              <div>
+                <p className="font-semibold text-red-900 mb-2">No se encontró documento</p>
+                <p className="text-sm text-red-800 mb-4">
+                  No se encontró un documento con los datos ingresados. Verifica que el número de expediente y documento
+                  sean correctos.
+                </p>
+                <Button
+                  onClick={() => {
+                    setResultado(null)
+                    setError('')
+                  }}
+                  variant="outline"
+                  className="border-red-600 text-red-600 hover:bg-red-50"
+                >
+                  Intentar nuevamente
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
-                {/* Información del Documento */}
-                <Card className="border-0 shadow-lg">
-                  <CardHeader>
-                    <CardTitle>Información de la Licencia</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <div>
-                          <p className="text-sm text-gray-600">Número de Licencia</p>
-                          <p className="text-lg font-bold text-gray-900">{documento.numeroLicencia}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600">Código de Expediente</p>
-                          <p className="text-lg font-semibold text-gray-900">{documento.codigoExpediente}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600">Fecha de Emisión</p>
-                          <p className="text-lg text-gray-900">{documento.fechaEmision}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600">Fecha de Vencimiento</p>
-                          <p className="text-lg text-gray-900">{documento.fechaVencimiento}</p>
-                        </div>
-                      </div>
+        {/* Resultado */}
+        {resultado && resultado.expedienteEncontrado && !cargando && (
+          <div>
+            <DescargaResultado
+              resultado={resultado}
+              onDescargar={handleDescargar}
+              onConsultar={handleConsultar}
+            />
 
-                      <div className="space-y-4">
-                        <div>
-                          <p className="text-sm text-gray-600">Negocio</p>
-                          <p className="text-lg font-semibold text-gray-900">{documento.negocio}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600">Propietario</p>
-                          <p className="text-lg text-gray-900">{documento.propietario}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600">Dirección</p>
-                          <p className="text-lg text-gray-900">{documento.direccion}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* QR */}
-                <Card className="border-0 shadow-lg">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <QrCode className="w-5 h-5" />
-                      Código QR Verificable
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col items-center py-8">
-                    <img
-                      src={documento.qr || "/placeholder.svg"}
-                      alt="QR Code"
-                      className="w-48 h-48 border-2 border-gray-300 rounded-lg p-2"
-                    />
-                    <p className="text-sm text-gray-600 mt-4 text-center">
-                      Escanea este código QR para verificar la autenticidad del documento
-                    </p>
-                  </CardContent>
-                </Card>
-
-                {/* Botón de Descarga */}
-                <div className="flex gap-4">
-                  <Button
-                    onClick={handleDescargar}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-4"
-                  >
-                    <Download className="w-5 h-5 mr-2" />
-                    Descargar PDF
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setDocumento(null)
-                      setVerificationData({ documento: '', codigoExpediente: '' })
-                    }}
-                    variant="outline"
-                    className="flex-1 border-gray-300"
-                  >
-                    Nueva Búsqueda
-                  </Button>
-                </div>
-
-                <Card className="border-0 shadow-lg bg-blue-50">
-                  <CardContent className="pt-6">
-                    <p className="text-sm text-blue-900">
-                      <strong>Nota:</strong> El archivo PDF incluye el código QR para verificación. 
-                      Guarda una copia segura de este documento.
-                    </p>
-                  </CardContent>
-                </Card>
-              </>
-            ) : (
-              <>
-                {/* Documento No Disponible */}
-                <Card className="border-0 shadow-lg border-l-4 border-yellow-500 bg-yellow-50">
-                  <CardHeader>
-                    <div className="flex items-center gap-2">
-                      <AlertCircle className="w-6 h-6 text-yellow-600" />
-                      <CardTitle className="text-yellow-900">Documento No Disponible</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-yellow-700">{documento.mensajeEstado}</p>
-                  </CardContent>
-                </Card>
-
-                {/* Información del Expediente */}
-                <Card className="border-0 shadow-lg">
-                  <CardHeader>
-                    <CardTitle>Información de tu Expediente</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <p className="text-sm text-gray-600">Código de Expediente</p>
-                        <p className="text-lg font-semibold text-gray-900">{documento.codigoExpediente}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Negocio</p>
-                        <p className="text-lg font-semibold text-gray-900">{documento.negocio}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Propietario</p>
-                        <p className="text-lg text-gray-900">{documento.propietario}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Mensajes de Guía */}
-                <Card className="border-0 shadow-lg bg-blue-50">
-                  <CardContent className="pt-6">
-                    <p className="text-sm text-blue-900 mb-4">
-                      <strong>¿Qué puedo hacer?</strong>
-                    </p>
-                    <ul className="space-y-2 text-sm text-blue-700">
-                      <li>• Consulta el estado de tu expediente en la opción "Consultar mi trámite"</li>
-                      <li>• Verifica si hay observaciones pendientes de tu parte</li>
-                      <li>• El documento estará disponible una vez sea emitido</li>
-                    </ul>
-                  </CardContent>
-                </Card>
-
-                <div className="flex gap-4">
-                  <Button
-                    onClick={() => router.push('/ciudadano/consultar-expediente')}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    Ver Estado del Expediente
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setDocumento(null)
-                      setVerificationData({ documento: '', codigoExpediente: '' })
-                    }}
-                    variant="outline"
-                    className="flex-1 border-gray-300"
-                  >
-                    Nueva Búsqueda
-                  </Button>
-                </div>
-              </>
-            )}
+            {/* Botón volver a buscar */}
+            <div className="mt-6 flex gap-3">
+              <Button
+                onClick={() => {
+                  setResultado(null)
+                  setError('')
+                }}
+                variant="outline"
+                className="flex-1 border-gray-300"
+              >
+                ← Nueva Búsqueda
+              </Button>
+              <Button
+                onClick={() => router.push('/ciudadano')}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+              >
+                Volver al Portal
+              </Button>
+            </div>
           </div>
         )}
       </div>

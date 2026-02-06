@@ -179,7 +179,7 @@ export default function PortalAdministradoPage() {
             <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2">
-                  <Download className="w-6 h-6 text-yellow-600" />
+                  <Download className="w-6 h-6 text-green-600" />
                   Descargar Documento
                 </CardTitle>
               </CardHeader>
@@ -190,7 +190,7 @@ export default function PortalAdministradoPage() {
                 <Button
                   onClick={handleDescargar}
                   disabled={loading}
-                  className="w-full bg-yellow-600 hover:bg-yellow-700 text-white"
+                  className="w-full bg-green-600 hover:bg-green-700 text-white"
                 >
                   Descargar
                   <ArrowRight className="w-4 h-4 ml-2" />

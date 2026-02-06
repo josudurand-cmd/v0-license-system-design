@@ -163,8 +163,23 @@ export interface DocumentoEmitido {
   fechaEmision: string
   codigoVerificacion: string
   qrUrl?: string
+  qrData?: string  // Datos del QR para verificación
   url: string
   firmaUrl?: string
+  tamaño?: number
+  estado: 'EMITIDO' | 'REVOCADO' | 'VENCIDO'  // Más estados posibles
+}
+
+// ===== DESCARGA DE DOCUMENTO TIPOS =====
+
+export interface ResultadoBusquedaDescarga {
+  expedienteEncontrado: boolean
+  numeroExpediente?: string
+  estado?: string
+  documentos: DocumentoEmitido[]  // Puede haber múltiples (Licencia + ITSE)
+  titularNombres?: string
+  establecimientoDireccion?: string
+  mencionError?: string  // Si no encontrado
 }
 
 // ===== SUBSANACION TIPOS =====
