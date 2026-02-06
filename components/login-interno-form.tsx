@@ -87,6 +87,13 @@ export default function LoginInternoForm({ onLogin, loading = false, error = '' 
       return
     }
 
+    console.log('[v0] Login intento:', {
+      usuario: usuario.trim(),
+      usuarioTrimmed: usuario.trim().toLowerCase(),
+      password,
+      passwordLength: password.length,
+    })
+
     try {
       await onLogin(usuario.trim().toLowerCase(), password)
     } catch (err) {

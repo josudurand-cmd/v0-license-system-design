@@ -16,6 +16,15 @@ export default function PersonalMunicipalLoginPage() {
     setCargando(true)
     setError('')
 
+    console.log('[v0] handleLogin recibió:', {
+      usuario,
+      usuarioType: typeof usuario,
+      password,
+      passwordType: typeof password,
+      passwordLength: password.length,
+      comparacion: usuario === 'registrador' && password === 'password123',
+    })
+
     try {
       // Auditoría: LOGIN_INTENTO
       console.log('[v0] Auditoria: LOGIN_INTENTO', {
