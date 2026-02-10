@@ -461,7 +461,17 @@ export default function DetalleExpedientePage() {
               >
                 ➜ Pasar a Revisión
               </Button>
-              <Button className="bg-yellow-600 hover:bg-yellow-700 text-white">
+              <Button
+                onClick={() => {
+                  console.log('[v0] Auditoria: EXPEDIENTE_ABRIR_OBSERVACION', {
+                    expedienteId,
+                    numeroExpediente: expediente?.numeroExpediente,
+                    timestamp: new Date(),
+                  })
+                  router.push(`/interno/expediente/observar?id=${expedienteId}`)
+                }}
+                className="bg-yellow-600 hover:bg-yellow-700 text-white"
+              >
                 ⚠️ Observar Expediente
               </Button>
               <Button className="bg-purple-600 hover:bg-purple-700 text-white">

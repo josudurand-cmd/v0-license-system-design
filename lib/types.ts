@@ -561,6 +561,51 @@ export interface EventoDetalleExpediente {
   sessionId: string
 }
 
+// ===== OBSERVACION EXPEDIENTE TIPOS =====
+
+export type TipoObservacion = 'DOCUMENTO_INCOMPLETO' | 'DOCUMENTO_INCORRECTO' | 'DOCUMENTO_ILEGIBLE' | 'INFORMACION_INCONSISTENTE' | 'OTRO'
+
+export type AccionRequerida = 'ADJUNTAR_DOCUMENTO' | 'REEMPLAZAR_DOCUMENTO' | 'ACLARAR_INFORMACION'
+
+export interface ObservacionRequisito {
+  id: string
+  requisitoId: string
+  requisitNombre: string
+  tipoObservacion: TipoObservacion
+  otraEspecificacion?: string
+  descripcion: string
+  accionRequerida: AccionRequerida
+  estado: 'PENDIENTE_SUBSANACION' | 'SUBSANADA' | 'RECHAZADA'
+  createdAt: string
+}
+
+export interface RegistroObservaciones {
+  id: string
+  expedienteId: string
+  numeroExpediente: string
+  requisitosObservados: ObservacionRequisito[]
+  comentarioGeneral?: string
+  usuarioRegistrador: string
+  timestamp: string
+  estadoAnterior: EstadoExpediente
+  estadoNuevo: 'OBSERVADO'
+}
+
+export interface EventoObservacion {
+  id: string
+  evento: 'OBSERVACION_VISTA' | 'OBSERVACION_REQUISITO_SELECCIONADO' | 'OBSERVACION_REGISTRADA' | 'EXPEDIENTE_CAMBIO_ESTADO_OBSERVADO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  requisitoId?: string
+  accion: string
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
