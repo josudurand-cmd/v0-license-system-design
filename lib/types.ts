@@ -392,6 +392,56 @@ export interface EventoDashboard {
   sessionId: string
 }
 
+// ===== BANDEJA INGRESO EXPEDIENTES TIPOS =====
+
+export type EstadoExpediente = 'INGRESADO' | 'EN_REVISIÓN' | 'OBSERVADO' | 'DERIVADO' | 'APROBADO' | 'ARCHIVADO'
+
+export interface FiltrosBandeja {
+  numeroExpediente?: string
+  tipoTramite?: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  canalIngreso?: 'WEB' | 'VENTANILLA'
+  fechaDesde?: string
+  fechaHasta?: string
+  estado?: EstadoExpediente
+}
+
+export interface ExpedienteBandeja {
+  id: string
+  numeroExpediente: string
+  fechaIngreso: string
+  tiularNombres?: string  // Enmascarado para privacidad
+  titularRazonSocial?: string  // Enmascarado
+  actividad: string
+  giro: string
+  giroOtroespecificacion?: string
+  tipoTramite: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  canalIngreso: 'WEB' | 'VENTANILLA'
+  estado: EstadoExpediente
+  usuarioAsignado?: string
+  ultimaActualizacion: string
+}
+
+export interface ResultadoBandeja {
+  total: number
+  expedientes: ExpedienteBandeja[]
+  filtrosAplicados: FiltrosBandeja
+}
+
+export interface EventoBandeja {
+  id: string
+  evento: 'BANDEJA_INGRESO_VISTA' | 'EXPEDIENTE_SELECCIONADO' | 'EXPEDIENTE_EN_REVISION' | 'EXPEDIENTE_OBSERVADO' | 'EXPEDIENTE_DERIVADO' | 'EXPEDIENTE_ARCHIVADO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  ip: string
+  sessionId: string
+  notas?: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
