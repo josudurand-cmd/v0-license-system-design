@@ -442,6 +442,125 @@ export interface EventoBandeja {
   notas?: string
 }
 
+// ===== DETALLE EXPEDIENTE TIPOS =====
+
+export type EstadoRequisito = 'PENDIENTE' | 'ADJUNTADO' | 'OBSERVADO' | 'NO_APLICA'
+export type NivelRiesgo = 'BAJO' | 'MEDIO' | 'ALTO' | 'MUY_ALTO'
+
+export interface Requisito {
+  id: string
+  nombre: string
+  tipo: 'GENERAL' | 'ESPECIAL' | 'ITSE'
+  obligatorio: boolean
+  estado: EstadoRequisito
+  documentoId?: string
+  observaciones?: string
+}
+
+export interface Documento {
+  id: string
+  nombre: string
+  tipo: string
+  requisitoId: string
+  fechaCarga: string
+  usuarioCarga: string
+  urlDescarga: string
+}
+
+export interface EventoHistorial {
+  id: string
+  evento: string
+  usuario: string
+  timestamp: string
+  comentario?: string
+  cambioEstado?: {
+    anterior: EstadoExpediente
+    nuevo: EstadoExpediente
+  }
+}
+
+export interface ExpedienteDetalle {
+  id: string
+  numeroExpediente: string
+  estado: EstadoExpediente
+  tipoTramite: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  fechaIngreso: string
+  horaIngreso: string
+  canalIngreso: 'WEB' | 'VENTANILLA'
+  
+  // Sección 2: Titular y solicitante
+  titular: {
+    tipoPersona: 'NATURAL' | 'JURIDICA'
+    nombres?: string
+    apellidos?: string
+    razonSocial?: string
+    documentoEnmascarado: string  // DNI o RUC parcialmente visible
+    correo: string
+    telefono: string
+  }
+  
+  solicitante?: {
+    nombre: string
+    rol: 'REPRESENTANTE' | 'APODERADO'
+    correo: string
+    telefono: string
+  }
+  
+  // Sección 3: Establecimiento
+  establecimiento: {
+    direccion: string
+    referencia?: string
+    areaMts2: number
+    aforo?: number
+    numeroPisos: number
+    observacionesAdministrado?: string
+    requiereRevision: boolean
+  }
+  
+  // Sección 4: Actividad/Giro
+  actividad: {
+    tipo: string  // Macro categoría
+    giroPrincipal: string
+    actividadesSecundarias?: string[]
+    otraEspecificacion?: string
+  }
+  
+  // Sección 5: Nivel de riesgo
+  nivelRiesgo: {
+    estado: 'ESTIMADO' | 'CALCULADO'
+    valor: NivelRiesgo
+  }
+  
+  // Sección 6: Checklist
+  requisitos: Requisito[]
+  
+  // Sección 7: Documentos
+  documentos: Documento[]
+  
+  // Sección 8: Historial
+  historial: EventoHistorial[]
+  
+  // Metadata
+  usuarioAsignado?: string
+  bloqueadoPor?: string
+  ultimaActualizacion: string
+}
+
+export interface EventoDetalleExpediente {
+  id: string
+  evento: 'EXPEDIENTE_DETALLE_VISTA' | 'EXPEDIENTE_PASO_REVISION' | 'EXPEDIENTE_OBSERVADO' | 'EXPEDIENTE_DERIVADO' | 'EXPEDIENTE_ARCHIVADO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  detalles?: Record<string, any>
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
