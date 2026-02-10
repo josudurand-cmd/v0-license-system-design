@@ -606,6 +606,66 @@ export interface EventoObservacion {
   sessionId: string
 }
 
+// ===== BANDEJA OBSERVADOS TIPOS =====
+
+export type EstadoSubsanacion = 'OBSERVADO' | 'SUBSANADO' | 'EN_REEVALUACION' | 'RECHAZADO'
+
+export interface SubsanacionExpediente {
+  id: string
+  expedienteId: string
+  observacionId: string
+  requisitoId: string
+  documentoAdjunto?: string
+  descripcion: string
+  fechaEnvio: string
+  estado: EstadoSubsanacion
+}
+
+export interface ExpedienteObservadoBandeja {
+  id: string
+  numeroExpediente: string
+  fechaObservacion: string
+  titularNombres?: string
+  titularRazonSocial?: string
+  tipoTramite: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  estado: EstadoSubsanacion
+  diasTranscurridos: number
+  plazoVencido: boolean
+  subsanaciones: SubsanacionExpediente[]
+  requisitosPendientes: number
+  requisitosSusbsanados: number
+}
+
+export interface FiltrosObservados {
+  numeroExpediente?: string
+  titularNombre?: string
+  tipoTramite?: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  estadoSubsanacion?: EstadoSubsanacion
+  fechaDesde?: string
+  fechaHasta?: string
+}
+
+export interface ResultadoBandejaObservados {
+  total: number
+  expedientes: ExpedienteObservadoBandeja[]
+  filtrosAplicados: FiltrosObservados
+}
+
+export interface EventoBandejaObservados {
+  id: string
+  evento: 'BANDEJA_OBSERVADOS_VISTA' | 'SUBSANACION_DETECTADA' | 'SUBSANACION_REVISADA' | 'EXPEDIENTE_REOBSERVADO' | 'EXPEDIENTE_PASO_REVISION_DESDE_OBSERVADO' | 'EXPEDIENTE_ARCHIVADO_OBSERVADO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  estadoAnterior?: EstadoSubsanacion
+  estadoNuevo?: EstadoSubsanacion
+  accion: string
+  ip: string
+  sessionId: string
+  detalles?: Record<string, any>
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
