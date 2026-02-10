@@ -482,8 +482,18 @@ export default function DetalleExpedientePage() {
               >
                 ⚠️ Observar Expediente
               </Button>
-              <Button className="bg-purple-600 hover:bg-purple-700 text-white">
-                🔄 Derivar Expediente
+              <Button
+                onClick={() => {
+                  console.log('[v0] Auditoria: EXPEDIENTE_ABRIR_DERIVACION', {
+                    expedienteId,
+                    numeroExpediente: expediente?.numeroExpediente,
+                    timestamp: new Date(),
+                  })
+                  router.push(`/interno/expediente/derivar?id=${expedienteId}`)
+                }}
+                className="bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                🔄 Derivar a Evaluación
               </Button>
               <Button variant="outline">Cancelar / Volver</Button>
             </div>

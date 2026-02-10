@@ -751,6 +751,59 @@ export interface EventoRevisionSubsanacion {
   sessionId: string
 }
 
+// ===== DERIVACION AREA TECNICA TIPOS =====
+
+export type AreaTecnica = 'DESARROLLO_URBANO' | 'DEFENSA_CIVIL_ITSE' | 'SALUD' | 'COMERCIALIZACION' | 'OTRA'
+
+export type PrioridadDerivacion = 'NORMAL' | 'ALTA' | 'URGENTE'
+
+export interface Evaluador {
+  id: string
+  nombre: string
+  apellido: string
+  cargo: string
+  areaTecnica: AreaTecnica
+  estado: 'ACTIVO' | 'INACTIVO'
+  cargaLaboral: number // Expedientes asignados
+}
+
+export interface DerivacionExpediente {
+  id: string
+  expedienteId: string
+  numeroExpediente: string
+  
+  // Derivación
+  areaTecnicaDestino: AreaTecnica
+  evaluadorAsignado?: Evaluador
+  prioridad: PrioridadDerivacion
+  motivoDerivacion: string
+  
+  // Control
+  estado: 'EN_REVISION' | 'EN_EVALUACION'
+  fechaDerivacion: string
+  usuarioDeriva: string
+  usuarioRecibe?: string
+  
+  // Metadata
+  timestamp: string
+}
+
+export interface EventoDerivacion {
+  id: string
+  evento: 'DERIVACION_VISTA' | 'AREA_TECNICA_SELECCIONADA' | 'EVALUADOR_ASIGNADO' | 'EXPEDIENTE_DERIVADO_EVALUACION' | 'EXPEDIENTE_CAMBIO_ESTADO_EN_EVALUACION'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  areaTecnica?: AreaTecnica
+  evaluadorId?: string
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
