@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { LogOut, Plus, FolderOpen, Search, AlertCircle, Clock } from 'lucide-react'
+import { LogOut, Plus, FolderOpen, Search, AlertCircle, Clock, TrendingUp } from 'lucide-react'
 import type { UsuarioInterno, KPIDashboard, AlertaOperativa } from '@/lib/types'
 import DashboardKPICards from '@/components/dashboard-kpi-cards'
 import DashboardAlertas from '@/components/dashboard-alertas'
@@ -195,7 +195,7 @@ export default function InternoDashboardPage() {
         </div>
 
         {/* Sección 2: Acciones Rápidas */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
           {['REGISTRADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
             <Button
               onClick={() => handleAccion('registrar')}
@@ -213,6 +213,16 @@ export default function InternoDashboardPage() {
             >
               <FolderOpen className="w-5 h-5" />
               <span>Ir a Bandeja</span>
+            </Button>
+          )}
+
+          {['EVALUADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
+            <Button
+              onClick={() => router.push('/interno/bandeja-evaluacion')}
+              className="h-20 bg-cyan-600 hover:bg-cyan-700 text-white flex items-center justify-center gap-3"
+            >
+              <TrendingUp className="w-5 h-5" />
+              <span>Evaluación</span>
             </Button>
           )}
 
@@ -263,4 +273,3 @@ export default function InternoDashboardPage() {
     </main>
   )
 }
-

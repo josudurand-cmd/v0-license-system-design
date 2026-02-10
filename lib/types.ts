@@ -804,6 +804,64 @@ export interface EventoDerivacion {
   sessionId: string
 }
 
+// ===== BANDEJA EVALUACION TIPOS =====
+
+export interface ExpedienteEnEvaluacion {
+  id: string
+  numeroExpediente: string
+  fechaPaseEvaluacion: string
+  titularNombres?: string
+  titularRazonSocial?: string
+  tipoTramite: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  nivelRiesgo: 'BAJO' | 'MEDIO' | 'ALTO'
+  prioridad: PrioridadDerivacion
+  areaTecnicaAsignada: AreaTecnica
+  evaluadorAsignado?: {
+    id: string
+    nombre: string
+    apellido: string
+  }
+  diasEnEvaluacion: number
+  evaluacionIniciada: boolean
+  tiempoEstimado?: number // en horas
+}
+
+export interface BandejaEvaluacionResultado {
+  total: number
+  expedientes: ExpedienteEnEvaluacion[]
+  filtrosAplicados: FiltrosBandejaEvaluacion
+  estadisticas: {
+    normal: number
+    alta: number
+    urgente: number
+  }
+}
+
+export interface FiltrosBandejaEvaluacion {
+  numeroExpediente?: string
+  titularNombre?: string
+  tipoTramite?: 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+  nivelRiesgo?: 'BAJO' | 'MEDIO' | 'ALTO'
+  prioridad?: PrioridadDerivacion
+  fechaDesde?: string
+  fechaHasta?: string
+}
+
+export interface EventoBandejaEvaluacion {
+  id: string
+  evento: 'BANDEJA_EVALUACION_VISTA' | 'EXPEDIENTE_ACCESO_EVALUACION' | 'EVALUACION_INICIADA' | 'EXPEDIENTE_CAMBIO_ESTADO_POST_EVALUACION'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  ip: string
+  sessionId: string
+  detalles?: Record<string, any>
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
