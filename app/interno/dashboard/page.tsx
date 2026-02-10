@@ -195,7 +195,7 @@ export default function InternoDashboardPage() {
         </div>
 
         {/* Sección 2: Acciones Rápidas */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           {['REGISTRADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
             <Button
               onClick={() => handleAccion('registrar')}
@@ -213,6 +213,16 @@ export default function InternoDashboardPage() {
             >
               <FolderOpen className="w-5 h-5" />
               <span>Ir a Bandeja</span>
+            </Button>
+          )}
+
+          {['REGISTRADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
+            <Button
+              onClick={() => router.push('/interno/bandeja-observados')}
+              className="h-20 bg-yellow-600 hover:bg-yellow-700 text-white flex items-center justify-center gap-3"
+            >
+              <AlertCircle className="w-5 h-5" />
+              <span>Observados</span>
             </Button>
           )}
 
