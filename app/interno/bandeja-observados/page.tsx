@@ -118,7 +118,7 @@ export default function BandejaObservadosPage() {
       expedienteId,
       timestamp: new Date(),
     })
-    router.push(`/interno/expediente?id=${expedienteId}&accion=pasar_revision`)
+    router.push(`/interno/expediente/revisar-subsanacion?id=${expedienteId}`)
   }
 
   const conteoPorEstado = {

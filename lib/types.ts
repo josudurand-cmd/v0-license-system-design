@@ -467,7 +467,7 @@ export interface Documento {
   urlDescarga: string
 }
 
-export interface EventoHistorial {
+export interface EventoHistorialExpediente {
   id: string
   evento: string
   usuario: string
@@ -538,7 +538,7 @@ export interface ExpedienteDetalle {
   documentos: Documento[]
   
   // Sección 8: Historial
-  historial: EventoHistorial[]
+  historial: EventoHistorialExpediente[]
   
   // Metadata
   usuarioAsignado?: string
@@ -664,6 +664,91 @@ export interface EventoBandejaObservados {
   ip: string
   sessionId: string
   detalles?: Record<string, any>
+}
+
+// ===== REVISION SUBSANACION TIPOS =====
+
+export type ResultadoEvaluacion = 'CONFORME' | 'NO_CONFORME'
+
+export interface EvaluacionRequisito {
+  requisitoId: string
+  requisitoNombre: string
+  resultado: ResultadoEvaluacion
+  comentarioInterno?: string
+}
+
+export interface RevisionSubsanacion {
+  id: string
+  expedienteId: string
+  observacionId: string
+  numeroExpediente: string
+  estado: 'PENDIENTE' | 'EVALUADA' | 'APROBADA' | 'RECHAZADA'
+  
+  // Observaciones originales
+  observacionesOriginales: {
+    requisitoId: string
+    requisitoNombre: string
+    tipoObservacion: TipoObservacion
+    descripcion: string
+    accionRequerida: AccionRequerida
+    fechaObservacion: string
+    usuarioRegistrador: string
+  }[]
+  
+  // Subsanaciones recibidas
+  subsanacionesRecibidas: {
+    requisitoId: string
+    tipoAccion: 'ADJUNTADO' | 'REEMPLAZADO' | 'ACLARADO'
+    documentos: {
+      id: string
+      nombre: string
+      tipo: string
+      tamaño: number
+      fechaCarga: string
+      urlDescarga: string
+    }[]
+    comentarioAdministrado?: string
+    fechaEnvio: string
+  }[]
+  
+  // Evaluación del registrador
+  evaluacion: {
+    requisitos: EvaluacionRequisito[]
+    fechaEvaluacion?: string
+    usuarioEvaluo?: string
+    accionFinal?: 'ACEPTAR_SUBSANACION' | 'GENERAR_NUEVA_OBSERVACION' | 'ARCHIVAR'
+  }
+  
+  // Comparación
+  comparacion: {
+    requisitoId: string
+    observacionResumen: string
+    subsanacionRecibida: string
+    indicadorCumplimiento: 'CUMPLE' | 'NO_CUMPLE' | 'PARCIAL'
+  }[]
+  
+  // Metadata
+  timestampCreacion: string
+  timestampUltimaActualizacion: string
+}
+
+export interface EventoRevisionSubsanacion {
+  id: string
+  evento: 'SUBSANACION_REVISION_VISTA' | 'SUBSANACION_EVALUADA' | 'SUBSANACION_APROBADA' | 'SUBSANACION_RECHAZADA' | 'EXPEDIENTE_CAMBIO_ESTADO_POST_SUBSANACION'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  detalles?: {
+    requisitosTotales?: number
+    requisitosConformes?: number
+    accionFinal?: string
+  }
+  ip: string
+  sessionId: string
 }
 
 // Tipos de negocio disponibles
