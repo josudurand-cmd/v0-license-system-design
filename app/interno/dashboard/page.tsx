@@ -3,14 +3,19 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, LogOut, FileText, CheckCircle, AlertCircle, Calendar, Users } from 'lucide-react'
-import type { UsuarioInterno } from '@/lib/types'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { LogOut, Plus, FolderOpen, Search, AlertCircle, Clock } from 'lucide-react'
+import type { UsuarioInterno, KPIDashboard, AlertaOperativa } from '@/lib/types'
+import DashboardKPICards from '@/components/dashboard-kpi-cards'
+import DashboardAlertas from '@/components/dashboard-alertas'
 
 export default function InternoDashboardPage() {
   const router = useRouter()
   const [usuario, setUsuario] = useState<UsuarioInterno | null>(null)
+  const [kpi, setKpi] = useState<KPIDashboard | null>(null)
+  const [alertas, setAlertas] = useState<AlertaOperativa[]>([])
   const [cargando, setCargando] = useState(true)
+  const [horaActual, setHoraActual] = useState<string>('')
 
   useEffect(() => {
     // Verificar sesión interna
@@ -18,7 +23,6 @@ export default function InternoDashboardPage() {
     const usuarioInterno = sessionStorage.getItem('usuario_interno')
 
     if (!tokenInterno || !usuarioInterno) {
-      // Sin sesión: redirigir a login
       router.push('/personal-municipal/login')
       return
     }
@@ -26,16 +30,58 @@ export default function InternoDashboardPage() {
     try {
       const usuarioData = JSON.parse(usuarioInterno) as UsuarioInterno
       setUsuario(usuarioData)
-      setCargando(false)
 
-      // Auditoría: DASHBOARD_ACCESO
-      console.log('[v0] Auditoria: DASHBOARD_ACCESO', {
+      // RB-INT-002: Mock de KPIs (en producción vienen de API)
+      const mockKPI: KPIDashboard = {
+        expedientesHoy: 5,
+        expedientesIngreso: 12,
+        expedientesObservados: 3,
+        expedientesVencerSLA: 2,
+        expedientesAsignados: 28,
+      }
+      setKpi(mockKPI)
+
+      // Mock de alertas operativas
+      const mockAlertas: AlertaOperativa[] = [
+        {
+          id: 'alert-001',
+          tipo: 'VENCIMIENTO_SLA',
+          titulo: 'Expedientes próximos a vencer SLA',
+          descripcion: '2 expedientes vencen el SLA en menos de 48 horas',
+          cantidad: 2,
+          nivel: 'critical',
+          accion: {
+            label: 'Ver Expedientes',
+            href: '/interno/bandeja?filtro=vencimiento',
+          },
+        },
+        {
+          id: 'alert-002',
+          tipo: 'OBSERVACION_PENDIENTE',
+          titulo: 'Observaciones sin movimiento',
+          descripcion: '1 expediente con observación hace más de 5 días sin respuesta',
+          cantidad: 1,
+          nivel: 'warning',
+          accion: {
+            label: 'Revisar',
+            href: '/interno/bandeja?filtro=observados',
+          },
+        },
+      ]
+      setAlertas(mockAlertas)
+
+      // Auditoría: DASHBOARD_VISTA
+      console.log('[v0] Auditoria: DASHBOARD_VISTA', {
         usuario: usuarioData.usuarioNombre,
         rol: usuarioData.rol,
         timestamp: new Date(),
       })
+
+      // Actualizar hora
+      setHoraActual(new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))
+
+      setCargando(false)
     } catch {
-      // Token corrupto: limpiar y redirigir
       sessionStorage.removeItem('token_interno')
       sessionStorage.removeItem('usuario_interno')
       router.push('/personal-municipal/login')
@@ -43,7 +89,6 @@ export default function InternoDashboardPage() {
   }, [router])
 
   const handleLogout = () => {
-    // Auditoría: LOGOUT
     console.log('[v0] Auditoria: LOGOUT', {
       usuario: usuario?.usuarioNombre,
       timestamp: new Date(),
@@ -51,7 +96,47 @@ export default function InternoDashboardPage() {
 
     sessionStorage.removeItem('token_interno')
     sessionStorage.removeItem('usuario_interno')
+    document.cookie = 'token_interno=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC'
     router.push('/')
+  }
+
+  const handleAccion = (accion: string) => {
+    console.log('[v0] Auditoria: DASHBOARD_CLICK_' + accion.toUpperCase(), {
+      usuario: usuario?.usuarioNombre,
+      rol: usuario?.rol,
+      timestamp: new Date(),
+    })
+
+    switch (accion) {
+      case 'registrar':
+        router.push('/interno/registrar-solicitud')
+        break
+      case 'bandeja':
+        router.push('/interno/bandeja')
+        break
+      case 'buscar':
+        // Abre modal o pantalla de búsqueda
+        break
+    }
+  }
+
+  const handleKPIClick = (tipo: string) => {
+    console.log('[v0] Auditoria: DASHBOARD_CLICK_KPI', {
+      usuario: usuario?.usuarioNombre,
+      rol: usuario?.rol,
+      kpiTipo: tipo,
+      timestamp: new Date(),
+    })
+
+    // Filtrar bandeja según KPI clicado
+    const filtros: Record<string, string> = {
+      hoy: 'hoy',
+      ingreso: 'ingreso',
+      observados: 'observados',
+      vencimiento: 'vencimiento',
+    }
+
+    router.push(`/interno/bandeja?filtro=${filtros[tipo] || 'todos'}`)
   }
 
   if (cargando) {
@@ -67,7 +152,7 @@ export default function InternoDashboardPage() {
     )
   }
 
-  if (!usuario) {
+  if (!usuario || !kpi) {
     return null
   }
 
@@ -86,221 +171,86 @@ export default function InternoDashboardPage() {
               <div>
                 <h1 className="text-2xl font-bold">Panel Interno - Bandeja de Trabajo</h1>
                 <p className="text-green-100 text-sm">
-                  Bienvenido, {usuario.nombres} {usuario.apellidos}
+                  {usuario.nombres} {usuario.apellidos} • {usuario.rol} • {horaActual}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="text-right text-sm">
-                <p className="text-green-100">Rol: <span className="font-semibold text-white">{usuario.rol}</span></p>
-              </div>
-              <Button
-                onClick={handleLogout}
-                className="bg-white text-green-700 hover:bg-green-50"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Cerrar Sesión
-              </Button>
-            </div>
+            <Button
+              onClick={handleLogout}
+              className="bg-white text-green-700 hover:bg-green-50"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Cerrar Sesión
+            </Button>
           </div>
         </div>
       </header>
 
-      {/* Contenido */}
+      {/* Contenido Principal */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Resumen del Usuario */}
-        <div className="mb-8 p-4 bg-white rounded-lg shadow">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
-            <div>
-              <p className="text-gray-600">Correo Institucional</p>
-              <p className="font-mono text-sm">{usuario.correoInstitucional}</p>
-            </div>
-            <div>
-              <p className="text-gray-600">Rol Asignado</p>
-              <p className="font-semibold">{usuario.rol}</p>
-            </div>
-            <div>
-              <p className="text-gray-600">Última Conexión</p>
-              <p className="text-xs">
-                {usuario.ultimoLogin
-                  ? new Date(usuario.ultimoLogin).toLocaleDateString('es-PE')
-                  : 'Primera vez'}
-              </p>
-            </div>
-            <div>
-              <p className="text-gray-600">Estado</p>
-              <p className="text-green-600 font-semibold">✓ Activo</p>
-            </div>
-          </div>
+        {/* Sección 1: KPIs */}
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Carga de Trabajo</h2>
+          <DashboardKPICards kpi={kpi} onKPIClick={handleKPIClick} />
         </div>
 
-        {/* Tarjetas de Acciones (por Rol) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Tarjeta 1: Nueva Solicitud por Ventanilla */}
+        {/* Sección 2: Acciones Rápidas */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           {['REGISTRADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-6 h-6 text-green-600" />
-                  Nueva Solicitud
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 mb-6">
-                  Registrar nueva solicitud de licencia de funcionamiento presentada en ventanilla
-                </p>
-                <Button
-                  disabled
-                  className="w-full bg-green-600 hover:bg-green-700 text-white"
-                >
-                  Registrar Solicitud (Próximamente)
-                </Button>
-              </CardContent>
-            </Card>
+            <Button
+              onClick={() => handleAccion('registrar')}
+              className="h-20 bg-green-600 hover:bg-green-700 text-white flex items-center justify-center gap-3"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Registrar Nueva Solicitud</span>
+            </Button>
           )}
 
-          {/* Tarjeta 2: Bandeja de Expedientes */}
-          {['EVALUADOR', 'REGISTRADOR', 'INSPECTOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-6 h-6 text-blue-600" />
-                  Bandeja de Expedientes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 mb-6">
-                  Ver y filtrar expedientes por estado, plazo y prioridad
-                </p>
-                <Button
-                  disabled
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  Ver Bandeja (Próximamente)
-                </Button>
-              </CardContent>
-            </Card>
+          {['REGISTRADOR', 'EVALUADOR', 'INSPECTOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
+            <Button
+              onClick={() => handleAccion('bandeja')}
+              className="h-20 bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-3"
+            >
+              <FolderOpen className="w-5 h-5" />
+              <span>Ir a Bandeja</span>
+            </Button>
           )}
 
-          {/* Tarjeta 3: Revisión de Expediente */}
-          {['EVALUADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2">
-                  <CheckCircle className="w-6 h-6 text-yellow-600" />
-                  Revisar Expediente
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 mb-6">
-                  Revisar documentos, emitir observaciones o aprobar
-                </p>
-                <Button
-                  disabled
-                  className="w-full bg-yellow-600 hover:bg-yellow-700 text-white"
-                >
-                  Acceder (Próximamente)
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Tarjeta 4: Gestión ITSE */}
-          {['INSPECTOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="w-6 h-6 text-purple-600" />
-                  Gestión ITSE
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 mb-6">
-                  Agendar inspecciones ITSE y registrar resultados
-                </p>
-                <Button
-                  disabled
-                  className="w-full bg-purple-600 hover:bg-purple-700 text-white"
-                >
-                  Gestionar (Próximamente)
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Tarjeta 5: Emisión de Documentos */}
-          {['EVALUADOR', 'ADMINISTRADOR'].includes(usuario.rol) && (
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2">
-                  <CheckCircle className="w-6 h-6 text-green-600" />
-                  Emitir Documentos
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 mb-6">
-                  Generar licencias de funcionamiento con QR de verificación
-                </p>
-                <Button
-                  disabled
-                  className="w-full bg-green-600 hover:bg-green-700 text-white"
-                >
-                  Emitir (Próximamente)
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Tarjeta 6: Administración */}
-          {['ADMINISTRADOR'].includes(usuario.rol) && (
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-6 h-6 text-red-600" />
-                  Administración
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700 mb-6">
-                  Gestionar usuarios, catálogos y parámetros del sistema
-                </p>
-                <Button
-                  disabled
-                  className="w-full bg-red-600 hover:bg-red-700 text-white"
-                >
-                  Configurar (Próximamente)
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        {/* Información del Sistema */}
-        <div className="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <div className="flex gap-3">
-            <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div className="text-sm text-blue-900">
-              <p className="font-semibold mb-2">Bienvenido al Panel Interno</p>
-              <p>
-                Este es tu espacio de trabajo como personal municipal. Los módulos mostrados dependen de tu rol 
-                ({usuario.rol}). Si crees que debería ver más opciones, contacta al administrador del sistema.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Botón Volver */}
-        <div className="mt-8">
           <Button
-            onClick={() => router.push('/')}
-            variant="outline"
-            className="border-gray-300"
+            onClick={() => handleAccion('buscar')}
+            className="h-20 bg-purple-600 hover:bg-purple-700 text-white flex items-center justify-center gap-3"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Volver a Inicio
+            <Search className="w-5 h-5" />
+            <span>Buscar Expediente</span>
           </Button>
         </div>
+
+        {/* Sección 3: Alertas Operativas */}
+        {alertas.length > 0 && (
+          <div className="mb-8">
+            <DashboardAlertas alertas={alertas} />
+          </div>
+        )}
+
+        {/* Sección 4: Información General */}
+        <Card className="border-0 shadow-md bg-blue-50">
+          <CardContent className="p-6">
+            <div className="flex gap-3">
+              <Clock className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-blue-900 mb-1">Información de Sesión</p>
+                <p className="text-sm text-blue-800">
+                  Correo: {usuario.correoInstitucional} | Estado: Activo | Última conexión:{' '}
+                  {usuario.ultimoLogin
+                    ? new Date(usuario.ultimoLogin).toLocaleDateString('es-PE')
+                    : 'Primera vez'}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </main>
   )
 }
+

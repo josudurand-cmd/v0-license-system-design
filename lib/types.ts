@@ -358,6 +358,40 @@ export interface ResultadoLoginInterno {
   sesionId?: string
 }
 
+// ===== DASHBOARD INTERNO TIPOS =====
+
+export interface KPIDashboard {
+  expedientesHoy: number
+  expedientesIngreso: number
+  expedientesObservados: number
+  expedientesVencerSLA: number
+  expedientesAsignados: number
+}
+
+export interface AlertaOperativa {
+  id: string
+  tipo: 'VENCIMIENTO_SLA' | 'SIN_MOVIMIENTO' | 'SIN_ASIGNACION' | 'OBSERVACION_PENDIENTE'
+  titulo: string
+  descripcion: string
+  cantidad: number
+  nivel: 'warning' | 'critical'
+  accion?: {
+    label: string
+    href: string
+  }
+}
+
+export interface EventoDashboard {
+  id: string
+  evento: 'DASHBOARD_VISTA' | 'DASHBOARD_CLICK_REGISTRAR' | 'DASHBOARD_CLICK_BANDEJA' | 'DASHBOARD_CLICK_BUSCAR' | 'DASHBOARD_CLICK_KPI'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  accion?: string
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
