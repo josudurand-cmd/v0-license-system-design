@@ -847,19 +847,83 @@ export interface FiltrosBandejaEvaluacion {
   fechaHasta?: string
 }
 
-export interface EventoBandejaEvaluacion {
+// ===== EVALUACION TECNICA TIPOS =====
+
+export type ResultadoEvaluacionTecnica = 'CONFORME' | 'NO_CONFORME' | 'APROBADO'
+
+export type MotivoNoConforme = 'INCUMPLE_ESPECIFICACION' | 'DOCUMENTO_INVALIDO' | 'DOCUMENTO_INCOMPLETO' | 'NO_CORRESPONDE_GIRO' | 'OTRO'
+
+export interface EvaluacionRequisitoTecnica {
+  requisitoId: string
+  requisitoNombre: string
+  documentosAdjuntos: {
+    id: string
+    nombre: string
+    tipo: string
+    tamaño: number
+    fechaCarga: string
+    urlDescarga: string
+  }[]
+  estadoPrevio: 'ADJUNTADO' | 'SUBSANADO'
+  resultadoEvaluacion: 'CONFORME' | 'NO_CONFORME'
+  
+  // Observación técnica (solo si NO_CONFORME)
+  motivoNoConforme?: MotivoNoConforme
+  detalleMotivo?: string // Si OTRO
+  comentarioTecnico?: string
+  
+  // Metadata
+  evaluadoPor?: string
+  fechaEvaluacion?: string
+}
+
+export interface EvaluacionTecnicaExpediente {
   id: string
-  evento: 'BANDEJA_EVALUACION_VISTA' | 'EXPEDIENTE_ACCESO_EVALUACION' | 'EVALUACION_INICIADA' | 'EXPEDIENTE_CAMBIO_ESTADO_POST_EVALUACION'
+  expedienteId: string
+  numeroExpediente: string
+  
+  // Información del expediente
+  estado: 'EN_EVALUACION' | 'EVALUADA' | 'APROBADA' | 'OBSERVADA'
+  iniciadaEn: string
+  finalizadaEn?: string
+  
+  // Evaluación
+  evaluacionRequisitos: EvaluacionRequisitoTecnica[]
+  conclusionTecnicaGlobal: ResultadoEvaluacionTecnica
+  comentarioTecnicoGeneral?: string
+  
+  // Validación de coherencia
+  coherenciaValidada: boolean
+  requisitosSinEvaluar?: number
+  
+  // Metadata
+  evaluador: {
+    id: string
+    nombre: string
+    apellido: string
+  }
+  timestamp: string
+}
+
+export interface EventoEvaluacionTecnica {
+  id: string
+  evento: 'EXPEDIENTE_DETALLE_EVALUACION_VISTA' | 'REQUISITO_EVALUADO' | 'EVALUACION_TECNICA_REGISTRADA' | 'EXPEDIENTE_CAMBIO_ESTADO_APROBADO' | 'EXPEDIENTE_CAMBIO_ESTADO_OBSERVADO'
   timestamp: string
   usuarioId: string
   rol: RoleInterno
   expedienteId: string
+  requisitoId?: string
   estadoAnterior?: EstadoExpediente
   estadoNuevo?: EstadoExpediente
   accion: string
+  detalles?: {
+    requisitosTotales?: number
+    requisitosConformes?: number
+    requisitosNoConformes?: number
+    resultadoFinal?: ResultadoEvaluacionTecnica
+  }
   ip: string
   sessionId: string
-  detalles?: Record<string, any>
 }
 
 // Tipos de negocio disponibles

@@ -112,7 +112,7 @@ export default function BandejaEvaluacionPage() {
       expedienteId,
       timestamp: new Date(),
     })
-    router.push(`/interno/expediente?id=${expedienteId}&contexto=evaluacion`)
+    router.push(`/interno/expediente/evaluacion?id=${expedienteId}`)
   }
 
   const conteoPorPrioridad = {
