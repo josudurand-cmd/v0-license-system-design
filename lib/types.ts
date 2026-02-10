@@ -658,8 +658,8 @@ export interface EventoBandejaObservados {
   usuarioId: string
   rol: RoleInterno
   expedienteId: string
-  estadoAnterior?: EstadoSubsanacion
-  estadoNuevo?: EstadoSubsanacion
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
   accion: string
   ip: string
   sessionId: string
@@ -921,6 +921,60 @@ export interface EventoEvaluacionTecnica {
     requisitosConformes?: number
     requisitosNoConformes?: number
     resultadoFinal?: ResultadoEvaluacionTecnica
+  }
+  ip: string
+  sessionId: string
+}
+
+// ===== RESULTADO EVALUACION TECNICA TIPOS =====
+
+export type ResultadoFinalExpediente = 'APROBADO' | 'OBSERVADO' | 'NO_APROBADO'
+
+export interface ResultadoEvaluacionTecnicaFinal {
+  id: string
+  expedienteId: string
+  numeroExpediente: string
+  
+  // Resumen (solo lectura)
+  requisitosTotales: number
+  requisitosConformes: number
+  requisitosNoConformes: number
+  evaluador: {
+    id: string
+    nombre: string
+    apellido: string
+  }
+  fechaEvaluacion: string
+  
+  // Resultado y decisión
+  resultadoFinal: ResultadoFinalExpediente
+  sustentoDeCision: string
+  observacionesGeneradas?: string
+  
+  // Control
+  estado: 'PENDIENTE_FORMALIZACION' | 'FORMALIZADO'
+  confirmadaEn?: string
+  confirmadoPor?: string
+  
+  // Metadata
+  timestamp: string
+}
+
+export interface EventoResultadoEvaluacion {
+  id: string
+  evento: 'RESULTADO_EVALUACION_VISTA' | 'RESULTADO_EVALUACION_CONFIRMADO' | 'EXPEDIENTE_CAMBIO_ESTADO_APROBADO' | 'EXPEDIENTE_CAMBIO_ESTADO_OBSERVADO' | 'EXPEDIENTE_CAMBIO_ESTADO_NO_APROBADO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  resultadoFinal?: ResultadoFinalExpediente
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  detalles?: {
+    requisitosTotales?: number
+    requisitosConformes?: number
+    requisitosSinEvaluar?: number
   }
   ip: string
   sessionId: string

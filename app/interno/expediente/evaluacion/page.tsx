@@ -192,7 +192,8 @@ export default function EvaluacionPage() {
           accion: confirmacionAccion.accion,
           timestamp: new Date(),
         })
-        router.push('/interno/bandeja-evaluacion')
+        // Ir a página de resultado
+        router.push(`/interno/expediente/resultado-evaluacion?id=${expedienteId}`)
       } else {
         alert('Error al registrar evaluación')
       }
