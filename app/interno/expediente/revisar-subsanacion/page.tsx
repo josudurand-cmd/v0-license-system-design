@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, CheckCircle2, AlertCircle, FileDown, Eye, ChevronDown, ChevronUp } from 'lucide-react'
@@ -9,8 +9,8 @@ import type { UsuarioInterno, RevisionSubsanacion, ResultadoEvaluacion } from '@
 
 export default function RevisarSubsanacionPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const expedienteId = searchParams.get('id')
+  
+  const [expedienteId, setExpedienteId] = useState<string | null>(null)
   
   const [usuario, setUsuario] = useState<UsuarioInterno | null>(null)
   const [revision, setRevision] = useState<RevisionSubsanacion | null>(null)
@@ -18,6 +18,14 @@ export default function RevisarSubsanacionPage() {
   const [seccionesAbiertas, setSeccionesAbiertas] = useState<Record<number, boolean>>({})
   const [accionFinal, setAccionFinal] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
+
+  useEffect(() => {
+    // Obtener ID desde URL
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      setExpedienteId(params.get('id'))
+    }
+  }, [])
 
   useEffect(() => {
     const tokenInterno = sessionStorage.getItem('token_interno')

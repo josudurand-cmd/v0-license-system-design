@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
@@ -11,7 +11,6 @@ import TablaBandejaComponent from '@/components/tabla-bandeja'
 
 export default function BandejaIngresoPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
   const [usuario, setUsuario] = useState<UsuarioInterno | null>(null)
   const [expedientes, setExpedientes] = useState<ExpedienteBandeja[]>([])
   const [cargando, setCargando] = useState(true)

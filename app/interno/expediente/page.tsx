@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, FileText, Eye, Download, AlertCircle, History, CheckCircle2, Clock } from 'lucide-react'
@@ -9,13 +9,21 @@ import type { ExpedienteDetalle } from '@/lib/types'
 
 export default function DetalleExpedientePage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const expedienteId = searchParams.get('id')
+  
+  const [expedienteId, setExpedienteId] = useState<string | null>(null)
   
   const [expediente, setExpediente] = useState<ExpedienteDetalle | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const tieneRequisitosPendientes = expediente ? expediente.requisitos.some(r => r.obligatorio && r.estado === 'PENDIENTE') : false;
+
+  useEffect(() => {
+    // Obtener ID desde URL
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      setExpedienteId(params.get('id'))
+    }
+  }, [])
 
   useEffect(() => {
     const cargarExpediente = async () => {

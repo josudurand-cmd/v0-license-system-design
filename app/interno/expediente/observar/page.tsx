@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react'
@@ -9,8 +9,8 @@ import type { ExpedienteDetalle, Requisito, ObservacionRequisito, TipoObservacio
 
 export default function ObservarExpedientePage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const expedienteId = searchParams.get('id')
+  
+  const [expedienteId, setExpedienteId] = useState<string | null>(null)
 
   const [expediente, setExpediente] = useState<ExpedienteDetalle | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -33,6 +33,14 @@ export default function ObservarExpedientePage() {
 
   // Confirmación
   const [confirmar, setConfirmar] = useState(false)
+
+  useEffect(() => {
+    // Obtener ID desde URL
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      setExpedienteId(params.get('id'))
+    }
+  }, [])
 
   useEffect(() => {
     if (!expedienteId) {
