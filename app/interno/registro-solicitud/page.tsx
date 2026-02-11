@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { ArrowLeft, ArrowRight, Check, AlertCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, AlertCircle, AlertTriangle } from 'lucide-react'
+import { calcularNivelRiesgo, determinarRequisitoITSE } from '@/lib/utils'
 import type { UsuarioInterno, WizardFormData } from '@/lib/types'
 
 export default function RegistroSolicitudPage() {
@@ -491,6 +492,52 @@ export default function RegistroSolicitudPage() {
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {/* Información ITSE Automática (ARQ-003) - Se muestra después de paso 4 */}
+        {paso >= 4 && formData.paso3.area && formData.paso3.noPisos && (
+          (() => {
+            const nivelRiesgo = calcularNivelRiesgo({
+              areaMts2: Number(formData.paso3.area),
+              numeroPisos: Number(formData.paso3.noPisos),
+              tieneGLP: formData.paso4.otrosFlags?.tieneGLP || false,
+              tieneCaldero: formData.paso4.otrosFlags?.tieneCaldero || false,
+              tieneUsuariosNoAutosuficientes: formData.paso4.otrosFlags?.tieneUsuarios || false,
+            })
+            const requisitoITSE = determinarRequisitoITSE(nivelRiesgo)
+
+            return (
+              <Card
+                className={`border-0 shadow-md border-l-4 ${requisitoITSE.requiereItsePreviaoObl ? 'bg-red-50 border-red-600' : requisitoITSE.requiere === 'ITSE_POSTERIOR' ? 'bg-yellow-50 border-yellow-600' : 'bg-green-50 border-green-600'}`}
+              >
+                <CardHeader className="pb-3 border-b">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">{requisitoITSE.icono}</span>
+                    <CardTitle className="text-lg">{requisitoITSE.titulo}</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 space-y-3">
+                  <p className="text-sm text-gray-900">{requisitoITSE.mensaje}</p>
+
+                  {requisitoITSE.tieneAdvertencia && requisitoITSE.advertencia && (
+                    <div className="p-3 bg-white rounded border-l-4 border-red-600 flex gap-3">
+                      <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                      <p className="text-sm font-semibold text-red-900">{requisitoITSE.advertencia}</p>
+                    </div>
+                  )}
+
+                  <div className="p-3 bg-white rounded text-xs text-gray-600">
+                    <p>
+                      <strong>Nivel de riesgo calculado:</strong> {nivelRiesgo}
+                    </p>
+                    <p className="mt-1">
+                      <strong>Área:</strong> {formData.paso3.area} m² | <strong>Pisos:</strong> {formData.paso3.noPisos}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })()
         )}
 
         {/* Paso 5: Confirmación */}

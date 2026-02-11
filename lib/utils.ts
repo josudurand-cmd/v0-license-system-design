@@ -69,3 +69,81 @@ export function formatearNivelRiesgo(nivel: NivelRiesgoValor): {
   }
   return mapeo[nivel]
 }
+
+// ===== DETERMINACIÓN AUTOMÁTICA DE ITSE PREVIA (ARQ-003) =====
+
+export type RequisitoITSE = 'NO_REQUIERE' | 'ITSE_POSTERIOR' | 'ITSE_PREVIA'
+
+export interface ResultadoITSE {
+  requiere: RequisitoITSE
+  requiereItsePreviaoObl: boolean
+  mensaje: string
+  titulo: string
+  icono: string
+  color: string
+  tieneAdvertencia: boolean
+  advertencia?: string
+}
+
+/**
+ * Determina automáticamente si el expediente requiere ITSE previa, posterior o no requiere
+ * basado en el nivel de riesgo calculado (ARQ-003)
+ *
+ * Regla lógica:
+ * - BAJO: No requiere ITSE (o posterior simplificada)
+ * - MEDIO: ITSE Posterior obligatoria
+ * - ALTO / MUY ALTO: ITSE PREVIA obligatoria
+ */
+export function determinarRequisitoITSE(nivelRiesgo: NivelRiesgoValor): ResultadoITSE {
+  switch (nivelRiesgo) {
+    case 'BAJO':
+      return {
+        requiere: 'NO_REQUIERE',
+        requiereItsePreviaoObl: false,
+        titulo: 'Sin requisito de ITSE',
+        mensaje:
+          'Su establecimiento no requiere inspección técnica previa. La verificación podrá realizarse posteriormente si es necesario.',
+        icono: '🟢',
+        color: 'green',
+        tieneAdvertencia: false,
+      }
+
+    case 'MEDIO':
+      return {
+        requiere: 'ITSE_POSTERIOR',
+        requiereItsePreviaoObl: false,
+        titulo: 'ITSE Posterior Obligatoria',
+        mensaje:
+          'Su establecimiento estará sujeto a Inspección Técnica de Seguridad en Edificaciones (ITSE) posterior al otorgamiento de la licencia.',
+        icono: '🟡',
+        color: 'yellow',
+        tieneAdvertencia: false,
+      }
+
+    case 'ALTO':
+    case 'MUY ALTO':
+      return {
+        requiere: 'ITSE_PREVIA',
+        requiereItsePreviaoObl: true,
+        titulo: 'ITSE Previa Obligatoria',
+        mensaje:
+          'Su establecimiento requiere ITSE previa obligatoria antes del otorgamiento de la licencia de funcionamiento.',
+        icono: '🔴',
+        color: 'red',
+        tieneAdvertencia: true,
+        advertencia:
+          'La licencia será emitida únicamente después de obtener un resultado favorable de la inspección técnica de seguridad en edificaciones.',
+      }
+
+    default:
+      return {
+        requiere: 'NO_REQUIERE',
+        requiereItsePreviaoObl: false,
+        titulo: 'Información no disponible',
+        mensaje: 'No se pudo determinar el requisito de ITSE.',
+        icono: '❓',
+        color: 'gray',
+        tieneAdvertencia: false,
+      }
+  }
+}

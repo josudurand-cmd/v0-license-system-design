@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { calcularNivelRiesgo } from '@/lib/utils'
+import { calcularNivelRiesgo, determinarRequisitoITSE } from '@/lib/utils'
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
       categoria: formData.actividad?.tipo || '',
     })
 
+    // ARQ-003: Determinar requisito ITSE automáticamente
+    const requisitoITSE = determinarRequisitoITSE(nivelRiesgoCalculado)
+
     // Mock expediente con estado PRESENTADO y canal WEB
     const expediente = {
       id: `EXP-${timestamp}-${usuarioId || 'ciudadano'}`,
@@ -36,6 +39,10 @@ export async function POST(request: NextRequest) {
       nivelRiesgo: {
         estado: 'CALCULADO',
         valor: nivelRiesgoCalculado,
+      },
+      requisitoITSE: {
+        requiere: requisitoITSE.requiere,
+        requiereItsePreviaObl: requisitoITSE.requiereItsePreviaoObl,
       },
       fechaIngreso: new Date().toISOString(),
       horaIngreso: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),

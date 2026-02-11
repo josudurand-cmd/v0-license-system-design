@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { calcularNivelRiesgo } from '@/lib/utils'
+import { calcularNivelRiesgo, determinarRequisitoITSE } from '@/lib/utils'
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
     // RB-INT-161: Simulación obligatoria - generar expediente automáticamente
     // RB-INT-162: Redirección obligatoria - devolver datos para ir a detalle
     // ARQ-002: Cálculo automático del nivel de riesgo
+    // ARQ-003: Determinación automática de requisito ITSE
 
     // Generar número de expediente
     const timestamp = Date.now()
@@ -28,6 +29,9 @@ export async function POST(request: NextRequest) {
       categoria: formData.actividad?.tipo || '',
     })
 
+    // ARQ-003: Determinar requisito ITSE automáticamente
+    const requisitoITSE = determinarRequisitoITSE(nivelRiesgoCalculado)
+
     // Mock expediente con estado INGRESADO y canal VENTANILLA
     const expediente = {
       id: `EXP-${timestamp}-${usuarioId}`,
@@ -41,6 +45,10 @@ export async function POST(request: NextRequest) {
       nivelRiesgo: {
         estado: 'CALCULADO',
         valor: nivelRiesgoCalculado,
+      },
+      requisitoITSE: {
+        requiere: requisitoITSE.requiere,
+        requiereItsePreviaObl: requisitoITSE.requiereItsePreviaoObl,
       },
       fechaIngreso: new Date().toISOString(),
       horaIngreso: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
@@ -63,6 +71,7 @@ export async function POST(request: NextRequest) {
             numeroExpediente,
             canal: 'VENTANILLA',
             nivelRiesgo: nivelRiesgoCalculado,
+            requisitoITSE: requisitoITSE.requiere,
           },
           ip: request.headers.get('x-forwarded-for') || 'unknown',
           sessionId: usuarioId,
@@ -76,21 +85,19 @@ export async function POST(request: NextRequest) {
       usuarioId,
       channel: 'VENTANILLA',
       nivelRiesgoCalculado,
+      requisitoITSE: requisitoITSE.requiere,
       timestamp: new Date(),
     })
 
-    console.log('[v0] ARQ-002: Nivel de riesgo calculado', {
+    console.log('[v0] ARQ-002 & ARQ-003: Determinación de riesgo e ITSE', {
       numeroExpediente,
       areaMts2: formData.establecimiento?.areaMts2,
       numeroPisos: formData.establecimiento?.numeroPisos,
-      tieneGLP: formData.establecimiento?.tieneGLP,
-      tieneCaldero: formData.establecimiento?.tieneCaldero,
-      tieneUsuariosNoAutosuficientes: formData.establecimiento?.tieneUsuariosNoAutosuficientes,
       nivelRiesgo: nivelRiesgoCalculado,
+      requisitoITSE: requisitoITSE.requiere,
     })
 
     // Agregar a mock global para que aparezca en bandeja
-    // En v0, esto se simulará con sessionStorage
     const existentes = sessionStorage.getItem('expedientes_ventanilla') || '[]'
     const lista = JSON.parse(existentes)
     lista.push(expediente)
@@ -101,6 +108,7 @@ export async function POST(request: NextRequest) {
       numeroExpediente,
       expedienteId: expediente.id,
       nivelRiesgo: nivelRiesgoCalculado,
+      requisitoITSE: requisitoITSE.requiere,
       mensaje: `Solicitud creada exitosamente. Expediente: ${numeroExpediente}`,
     })
   } catch (error) {
