@@ -1,0 +1,578 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { ArrowLeft, ArrowRight, Check, AlertCircle } from 'lucide-react'
+import type { UsuarioInterno, WizardFormData } from '@/lib/types'
+
+export default function RegistroSolicitudPage() {
+  const router = useRouter()
+
+  const [usuario, setUsuario] = useState<UsuarioInterno | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [paso, setPaso] = useState(1)
+  const [creando, setCreando] = useState(false)
+  const [error, setError] = useState('')
+
+  const [formData, setFormData] = useState<WizardFormData>({
+    paso1: {
+      tipoProcedimiento: '',
+      tipoPersona: '',
+      quienPresenta: '',
+    },
+    paso2: {
+      titular: {
+        tipoDoc: '',
+        numero: '',
+        nombres: '',
+        telefono: '',
+        correo: '',
+      },
+      solicitante: {
+        esDistinto: false,
+        tipoDoc: '',
+        numero: '',
+        nombres: '',
+        relacion: '',
+      },
+    },
+    paso3: {
+      direccion: '',
+      referencia: '',
+      area: '',
+      aforo: '',
+      noPisos: '',
+      areTotal: '',
+      usoLocal: '',
+    },
+    paso4: {
+      giroActividad: '',
+      actividadesSecundarias: [],
+      relacionadoSalud: false,
+      requiereAutorizacionSectorial: false,
+      otrosFlags: {},
+    },
+    paso5: {
+      documentos: [],
+      declaracionJuradaAceptada: false,
+    },
+  })
+
+  useEffect(() => {
+    const tokenInterno = sessionStorage.getItem('token_interno')
+    const usuarioInterno = sessionStorage.getItem('usuario_interno')
+
+    if (!tokenInterno || !usuarioInterno) {
+      router.push('/personal-municipal/login')
+      return
+    }
+
+    try {
+      const usuarioData = JSON.parse(usuarioInterno) as UsuarioInterno
+      setUsuario(usuarioData)
+      setCargando(false)
+
+      console.log('[v0] Auditoria: REGISTRO_SOLICITUD_VENTANILLA_ABIERTO', {
+        usuario: usuarioData.usuarioNombre,
+        timestamp: new Date(),
+      })
+    } catch {
+      router.push('/personal-municipal/login')
+    }
+  }, [router])
+
+  const validarPaso = (): boolean => {
+    if (paso === 1) {
+      return !!(formData.paso1.tipoProcedimiento && formData.paso1.tipoPersona && formData.paso1.quienPresenta)
+    }
+    if (paso === 2) {
+      return !!(
+        formData.paso2.titular.tipoDoc &&
+        formData.paso2.titular.numero &&
+        formData.paso2.titular.nombres &&
+        formData.paso2.titular.telefono &&
+        formData.paso2.titular.correo
+      )
+    }
+    if (paso === 3) {
+      return !!(formData.paso3.direccion && formData.paso3.area && formData.paso3.noPisos)
+    }
+    if (paso === 4) {
+      return !!formData.paso4.giroActividad
+    }
+    if (paso === 5) {
+      return formData.paso5.declaracionJuradaAceptada
+    }
+    return true
+  }
+
+  const handleSiguiente = () => {
+    if (validarPaso()) {
+      if (paso < 5) {
+        setPaso(paso + 1)
+      }
+    }
+  }
+
+  const handleAnterior = () => {
+    if (paso > 1) {
+      setPaso(paso - 1)
+    }
+  }
+
+  const handleConfirmar = async () => {
+    if (!validarPaso()) {
+      setError('Debe aceptar la declaración jurada para continuar')
+      return
+    }
+
+    setCreando(true)
+    setError('')
+
+    try {
+      const response = await fetch('/api/solicitud/crear-ventanilla', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          formData,
+          usuarioId: usuario?.id,
+        }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+
+        console.log('[v0] Auditoria: SOLICITUD_VENTANILLA_CREADA', {
+          usuario: usuario?.usuarioNombre,
+          numeroExpediente: data.numeroExpediente,
+          timestamp: new Date(),
+        })
+
+        router.push(`/interno/expediente?id=${data.expedienteId}`)
+      } else {
+        setError('Error al crear la solicitud. Intenta nuevamente.')
+      }
+    } catch (err) {
+      console.error('Error:', err)
+      setError('Error al crear la solicitud')
+    } finally {
+      setCreando(false)
+    }
+  }
+
+  if (cargando || !usuario) return null
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      {/* Encabezado */}
+      <header className="bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg sticky top-0 z-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button onClick={() => router.push('/interno/dashboard')} variant="ghost" className="text-white hover:bg-green-500">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <div>
+                <h1 className="text-2xl font-bold">Registrar Nueva Solicitud</h1>
+                <p className="text-green-100 text-sm">Canal: Ventanilla (Presencial)</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-green-100">Paso {paso} de 5</p>
+              <p className="text-xs text-green-200">({usuario.usuarioNombre})</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Progreso */}
+        <div className="mb-8">
+          <div className="flex gap-2">
+            {[1, 2, 3, 4, 5].map(p => (
+              <div key={p} className="flex-1">
+                <div className={`h-2 rounded-full transition-colors ${p <= paso ? 'bg-green-600' : 'bg-gray-200'}`} />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between mt-2 text-xs font-semibold text-gray-600">
+            <span>Trámite</span>
+            <span>Titular</span>
+            <span>Establecimiento</span>
+            <span>Actividad</span>
+            <span>Documentos</span>
+          </div>
+        </div>
+
+        {error && (
+          <Card className="border-0 shadow-md mb-6 bg-red-50 border-l-4 border-red-600">
+            <CardContent className="p-4 flex gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-700">{error}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Paso 1: Identificación del trámite */}
+        {paso === 1 && (
+          <Card className="border-0 shadow-md bg-white">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-lg">Paso 1: Identificación del Trámite</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">Tipo de procedimiento</label>
+                <div className="space-y-2">
+                  {['licencia_funcionamiento', 'itse', 'licencia_itse'].map(tipo => (
+                    <label key={tipo} className="flex items-center gap-3 p-3 border rounded cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="tipoProcedimiento"
+                        value={tipo}
+                        checked={formData.paso1.tipoProcedimiento === (tipo as any)}
+                        onChange={e =>
+                          setFormData(prev => ({
+                            ...prev,
+                            paso1: { ...prev.paso1, tipoProcedimiento: e.target.value as any },
+                          }))
+                        }
+                      />
+                      <span className="font-medium text-gray-900">
+                        {tipo === 'licencia_funcionamiento' ? 'Licencia de Funcionamiento' : tipo === 'itse' ? 'ITSE' : 'Licencia + ITSE'}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">Tipo de persona</label>
+                <div className="space-y-2">
+                  {['natural', 'juridica'].map(tipo => (
+                    <label key={tipo} className="flex items-center gap-3 p-3 border rounded cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="tipoPersona"
+                        value={tipo}
+                        checked={formData.paso1.tipoPersona === (tipo as any)}
+                        onChange={e =>
+                          setFormData(prev => ({
+                            ...prev,
+                            paso1: { ...prev.paso1, tipoPersona: e.target.value as any },
+                          }))
+                        }
+                      />
+                      <span className="font-medium text-gray-900">
+                        {tipo === 'natural' ? 'Persona Natural' : 'Persona Jurídica'}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">¿Quién presenta?</label>
+                <div className="space-y-2">
+                  {['titular', 'representante', 'apoderado'].map(tipo => (
+                    <label key={tipo} className="flex items-center gap-3 p-3 border rounded cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="quienPresenta"
+                        value={tipo}
+                        checked={formData.paso1.quienPresenta === (tipo as any)}
+                        onChange={e =>
+                          setFormData(prev => ({
+                            ...prev,
+                            paso1: { ...prev.paso1, quienPresenta: e.target.value as any },
+                          }))
+                        }
+                      />
+                      <span className="font-medium text-gray-900 capitalize">{tipo}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Paso 2: Datos del Titular */}
+        {paso === 2 && (
+          <Card className="border-0 shadow-md bg-white">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-lg">Paso 2: Datos del Titular</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de documento</label>
+                  <select
+                    value={formData.paso2.titular.tipoDoc}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso2: {
+                          ...prev.paso2,
+                          titular: { ...prev.paso2.titular, tipoDoc: e.target.value as any },
+                        },
+                      }))
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
+                  >
+                    <option value="">Selecciona...</option>
+                    <option value="DNI">DNI</option>
+                    <option value="CE">Carné de Extranjería</option>
+                    <option value="RUC">RUC</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">N° Documento</label>
+                  <Input
+                    value={formData.paso2.titular.numero}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, numero: e.target.value } },
+                      }))
+                    }
+                    placeholder="12345678"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Nombres y Apellidos</label>
+                <Input
+                  value={formData.paso2.titular.nombres}
+                  onChange={e =>
+                    setFormData(prev => ({
+                      ...prev,
+                      paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, nombres: e.target.value } },
+                    }))
+                  }
+                  placeholder="Ej: Juan Pérez García"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Teléfono</label>
+                  <Input
+                    value={formData.paso2.titular.telefono}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, telefono: e.target.value } },
+                      }))
+                    }
+                    placeholder="987654321"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Correo</label>
+                  <Input
+                    type="email"
+                    value={formData.paso2.titular.correo}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, correo: e.target.value } },
+                      }))
+                    }
+                    placeholder="juan@example.com"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Paso 3: Datos del Establecimiento */}
+        {paso === 3 && (
+          <Card className="border-0 shadow-md bg-white">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-lg">Paso 3: Datos del Establecimiento</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Dirección</label>
+                <Input
+                  value={formData.paso3.direccion}
+                  onChange={e => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, direccion: e.target.value } }))}
+                  placeholder="Av. Principal 123, Lima"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Referencia</label>
+                <Input
+                  value={formData.paso3.referencia}
+                  onChange={e => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, referencia: e.target.value } }))}
+                  placeholder="Cerca de..."
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Área (m²)</label>
+                  <Input
+                    type="number"
+                    value={formData.paso3.area}
+                    onChange={e => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, area: e.target.value as any } }))}
+                    placeholder="150"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Aforo</label>
+                  <Input
+                    type="number"
+                    value={formData.paso3.aforo}
+                    onChange={e => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, aforo: e.target.value as any } }))}
+                    placeholder="50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Nº Pisos</label>
+                  <Input
+                    type="number"
+                    value={formData.paso3.noPisos}
+                    onChange={e => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, noPisos: e.target.value as any } }))}
+                    placeholder="2"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Paso 4: Actividad y Giro */}
+        {paso === 4 && (
+          <Card className="border-0 shadow-md bg-white">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-lg">Paso 4: Actividad y Giro Comercial</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Giro Principal de Actividad</label>
+                <Input
+                  value={formData.paso4.giroActividad}
+                  onChange={e => setFormData(prev => ({ ...prev, paso4: { ...prev.paso4, giroActividad: e.target.value } }))}
+                  placeholder="Ej: Restaurante, Farmacia, Salón de belleza"
+                />
+              </div>
+              <div>
+                <label className="flex items-center gap-3 p-3 border rounded cursor-pointer hover:bg-gray-50">
+                  <input
+                    type="checkbox"
+                    checked={formData.paso4.relacionadoSalud}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso4: { ...prev.paso4, relacionadoSalud: e.target.checked },
+                      }))
+                    }
+                  />
+                  <span className="font-medium text-gray-900">¿Está relacionado con salud?</span>
+                </label>
+              </div>
+              <div>
+                <label className="flex items-center gap-3 p-3 border rounded cursor-pointer hover:bg-gray-50">
+                  <input
+                    type="checkbox"
+                    checked={formData.paso4.requiereAutorizacionSectorial}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso4: { ...prev.paso4, requiereAutorizacionSectorial: e.target.checked },
+                      }))
+                    }
+                  />
+                  <span className="font-medium text-gray-900">¿Requiere autorización sectorial?</span>
+                </label>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Paso 5: Confirmación */}
+        {paso === 5 && (
+          <Card className="border-0 shadow-md bg-white">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-lg">Paso 5: Confirmación y Envío</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                <p className="text-sm text-blue-900 font-semibold mb-2">Resumen de la solicitud:</p>
+                <div className="text-sm text-blue-800 space-y-1 ml-4 list-disc">
+                  <li>Trámite: {formData.paso1.tipoProcedimiento}</li>
+                  <li>Titular: {formData.paso2.titular.nombres}</li>
+                  <li>Dirección: {formData.paso3.direccion}</li>
+                  <li>Giro: {formData.paso4.giroActividad}</li>
+                  <li>Canal: Ventanilla (Presencial)</li>
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-start gap-3 p-4 border-2 rounded cursor-pointer hover:bg-gray-50">
+                  <input
+                    type="checkbox"
+                    checked={formData.paso5.declaracionJuradaAceptada}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso5: { ...prev.paso5, declaracionJuradaAceptada: e.target.checked },
+                      }))
+                    }
+                    className="mt-1"
+                  />
+                  <span className="text-sm text-gray-900">
+                    Declaro bajo juramento que los datos proporcionados son verdaderos y correctos. Asimismo, entiendo que proporcionaré información adicional si es
+                    requerida.
+                  </span>
+                </label>
+              </div>
+
+              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                <p className="text-sm font-semibold text-green-900 mb-2">Al confirmar:</p>
+                <ul className="text-sm text-green-800 space-y-1 ml-4 list-disc">
+                  <li>Se generará automáticamente el número de expediente</li>
+                  <li>El estado será: INGRESADO</li>
+                  <li>Aparecerá en la bandeja de ingreso para evaluación</li>
+                  <li>Podrás ver el detalle completo del expediente</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Botones de navegación */}
+        <div className="flex gap-3 justify-between mt-8">
+          <Button
+            onClick={handleAnterior}
+            variant="outline"
+            disabled={paso === 1 || creando}
+            className="px-6 bg-transparent"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Anterior
+          </Button>
+
+          {paso < 5 ? (
+            <Button onClick={handleSiguiente} disabled={!validarPaso() || creando} className="px-8 bg-green-600 hover:bg-green-700 text-white">
+              Siguiente
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          ) : (
+            <Button
+              onClick={handleConfirmar}
+              disabled={!validarPaso() || creando}
+              className="px-8 bg-green-600 hover:bg-green-700 text-white gap-2"
+            >
+              <Check className="w-4 h-4" />
+              {creando ? 'Creando solicitud...' : 'Confirmar y Crear'}
+            </Button>
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}

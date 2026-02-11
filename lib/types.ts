@@ -1154,6 +1154,26 @@ export interface EventoBandejaEmitidos {
   sessionId: string
 }
 
+// ===== REGISTRO SOLICITUD VENTANILLA TIPOS =====
+
+export interface EventoRegistroVentanilla {
+  id: string
+  evento: 'REGISTRO_SOLICITUD_VENTANILLA_ABIERTO' | 'SOLICITUD_VENTANILLA_CREADA' | 'EXPEDIENTE_CREADO_VENTANILLA'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  numeroExpediente?: string
+  expedienteId?: string
+  accion: string
+  detalles?: {
+    canal: 'VENTANILLA'
+    tipoProcedimiento?: string
+    tipoPersona?: string
+  }
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {

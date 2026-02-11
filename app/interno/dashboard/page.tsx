@@ -109,7 +109,7 @@ export default function InternoDashboardPage() {
 
     switch (accion) {
       case 'registrar':
-        router.push('/interno/registrar-solicitud')
+        router.push('/interno/registro-solicitud')
         break
       case 'bandeja':
         router.push('/interno/bandeja')
