@@ -93,6 +93,7 @@ export interface WizardFormData {
   paso5: {
     documentos: UploadedDocument[]
     declaracionJuradaAceptada: boolean
+    declaracionSeguridadAceptada: boolean // ARQ-008: Segunda declaración si requiere ITSE
   }
 }
 

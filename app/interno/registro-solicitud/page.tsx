@@ -59,6 +59,7 @@ export default function RegistroSolicitudPage() {
     paso5: {
       documentos: [],
       declaracionJuradaAceptada: false,
+      declaracionSeguridadAceptada: false, // ARQ-008: Segunda declaración si requiere ITSE
     },
   })
 
@@ -105,7 +106,26 @@ export default function RegistroSolicitudPage() {
       return !!formData.paso4.giroActividad
     }
     if (paso === 5) {
-      return formData.paso5.declaracionJuradaAceptada
+      // ARQ-008: Ambas declaraciones son obligatorias
+      const requiereITSE = formData.paso3.area && formData.paso3.noPisos ? (() => {
+        const nivelRiesgo = calcularNivelRiesgo({
+          areaMts2: Number(formData.paso3.area),
+          numeroPisos: Number(formData.paso3.noPisos),
+          tieneGLP: formData.paso4.otrosFlags?.tieneGLP || false,
+          tieneCaldero: formData.paso4.otrosFlags?.tieneCaldero || false,
+          tieneUsuariosNoAutosuficientes: formData.paso4.otrosFlags?.tieneUsuarios || false,
+        })
+        const requisito = determinarRequisitoITSE(nivelRiesgo)
+        return requisito.requiereItsePreviaoObl
+      })() : false
+
+      // Declaración jurada general siempre obligatoria
+      if (!formData.paso5.declaracionJuradaAceptada) return false
+      
+      // Si requiere ITSE, también requiere declaración de condiciones de seguridad
+      if (requiereITSE && !formData.paso5.declaracionSeguridadAceptada) return false
+
+      return true
     }
     return true
   }
@@ -585,8 +605,12 @@ export default function RegistroSolicitudPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="flex items-start gap-3 p-4 border-2 rounded cursor-pointer hover:bg-gray-50">
+              {/* ARQ-008: Declaración Jurada */}
+              <div className="space-y-4 pt-4 border-t border-gray-200">
+                <h3 className="font-semibold text-gray-900">Declaraciones Juradas</h3>
+                
+                {/* Primera declaración: Información */}
+                <label className="flex items-start gap-3 p-4 border-2 border-gray-200 rounded cursor-pointer hover:bg-gray-50 transition">
                   <input
                     type="checkbox"
                     checked={formData.paso5.declaracionJuradaAceptada}
@@ -596,13 +620,46 @@ export default function RegistroSolicitudPage() {
                         paso5: { ...prev.paso5, declaracionJuradaAceptada: e.target.checked },
                       }))
                     }
-                    className="mt-1"
+                    className="mt-1 flex-shrink-0"
                   />
                   <span className="text-sm text-gray-900">
-                    Declaro bajo juramento que los datos proporcionados son verdaderos y correctos. Asimismo, entiendo que proporcionaré información adicional si es
-                    requerida.
+                    <span className="font-semibold">Declaración Jurada:</span> Declaro bajo juramento que la información proporcionada es veraz y correcta. Asimismo, entiendo que deberé proporcionar información adicional si es requerida.
                   </span>
                 </label>
+
+                {/* Segunda declaración: Condiciones de Seguridad (si aplica ITSE) */}
+                {(() => {
+                  if (!formData.paso3.area || !formData.paso3.noPisos) return null
+                  const nivelRiesgo = calcularNivelRiesgo({
+                    areaMts2: Number(formData.paso3.area),
+                    numeroPisos: Number(formData.paso3.noPisos),
+                    tieneGLP: formData.paso4.otrosFlags?.tieneGLP || false,
+                    tieneCaldero: formData.paso4.otrosFlags?.tieneCaldero || false,
+                    tieneUsuariosNoAutosuficientes: formData.paso4.otrosFlags?.tieneUsuarios || false,
+                  })
+                  const requisito = determinarRequisitoITSE(nivelRiesgo)
+                  
+                  if (!requisito.requiereItsePreviaoObl) return null
+
+                  return (
+                    <label className="flex items-start gap-3 p-4 border-2 border-red-200 rounded cursor-pointer hover:bg-red-50 transition bg-red-50">
+                      <input
+                        type="checkbox"
+                        checked={formData.paso5.declaracionSeguridadAceptada}
+                        onChange={e =>
+                          setFormData(prev => ({
+                            ...prev,
+                            paso5: { ...prev.paso5, declaracionSeguridadAceptada: e.target.checked },
+                          }))
+                        }
+                        className="mt-1 flex-shrink-0"
+                      />
+                      <span className="text-sm text-gray-900">
+                        <span className="font-semibold">Declaración de Condiciones de Seguridad:</span> Declaro que el establecimiento cumple con las condiciones básicas de seguridad en edificaciones.
+                      </span>
+                    </label>
+                  )
+                })()}
               </div>
 
               <div className="bg-green-50 p-4 rounded-lg border border-green-200">
