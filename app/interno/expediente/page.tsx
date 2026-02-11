@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, FileText, Eye, Download, AlertCircle, History, CheckCircle2, Clock, Lock, AlertTriangle } from 'lucide-react'
 import { validarEmision } from '@/lib/utils'
+import { SeccionITSE } from '@/components/expediente/seccion-itse'
 import type { ExpedienteDetalle } from '@/lib/types'
 
 export default function DetalleExpedientePage() {
@@ -310,7 +311,24 @@ export default function DetalleExpedientePage() {
 
       {/* Contenido */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Sección: Inspección Técnica y ITSE Previa (ARQ-004) */}
+        {/* Sección: Inspección Técnica y ITSE Previa (UI-INT-016) */}
+        {expediente.requisitoITSE?.requiereItsePreviaObl && (
+          <SeccionITSE
+            expedienteId={expediente.id}
+            requiereItsePrevia={expediente.inspectionTecnica?.requiereItsePrevia || false}
+            nivelRiesgo={expediente.inspectionTecnica?.nivelRiesgo || expediente.nivelRiesgo.valor}
+            resultadoActual={expediente.inspectionTecnica?.resultadoITSE || null}
+            observacionesITSE={expediente.inspectionTecnica?.observacionesITSE}
+            onResultadoRegistrado={(resultado) => {
+              // Actualizar estado del expediente
+              if (expediente.inspectionTecnica) {
+                expediente.inspectionTecnica.resultadoITSE = resultado
+              }
+            }}
+          />
+        )}
+
+        {/* Sección de emisión - solo si APROBADO y ITSE conforme (ARQ-004) */}
         {expediente.estado === 'APROBADO' && (
           <Card className={`mb-6 border-0 shadow-md border-l-4 ${validacion.puedeEmitir ? 'border-green-600 bg-green-50' : 'border-red-600 bg-red-50'}`}>
             <CardHeader className="pb-3 border-b">
@@ -321,37 +339,11 @@ export default function DetalleExpedientePage() {
                   <Lock className="w-5 h-5 text-red-600" />
                 )}
                 <CardTitle className={validacion.puedeEmitir ? 'text-green-900' : 'text-red-900'}>
-                  Inspección Técnica de Seguridad
+                  {validacion.puedeEmitir ? 'Listo para emitir' : 'No es posible emitir'}
                 </CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 bg-white rounded border border-gray-200">
-                  <p className="text-xs text-gray-600 uppercase font-semibold mb-2">Nivel de Riesgo</p>
-                  <p className="text-lg font-bold text-gray-900">{expediente.inspectionTecnica?.nivelRiesgo}</p>
-                </div>
-                <div className="p-4 bg-white rounded border border-gray-200">
-                  <p className="text-xs text-gray-600 uppercase font-semibold mb-2">ITSE Previa Obligatoria</p>
-                  <p className="text-lg font-bold text-gray-900">
-                    {expediente.inspectionTecnica?.requiereItsePrevia ? 'Sí' : 'No'}
-                  </p>
-                </div>
-                <div className={`p-4 rounded border ${!expediente.inspectionTecnica?.resultadoITSE ? 'bg-yellow-50 border-yellow-200' : expediente.inspectionTecnica.resultadoITSE === 'conforme' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
-                  <p className="text-xs text-gray-600 uppercase font-semibold mb-2">Resultado ITSE</p>
-                  <p className={`text-lg font-bold ${!expediente.inspectionTecnica?.resultadoITSE ? 'text-yellow-700' : expediente.inspectionTecnica.resultadoITSE === 'conforme' ? 'text-green-700' : 'text-red-700'}`}>
-                    {expediente.inspectionTecnica?.resultadoITSE ? (expediente.inspectionTecnica.resultadoITSE === 'conforme' ? 'Conforme' : 'No Conforme') : 'Pendiente'}
-                  </p>
-                </div>
-              </div>
-
-              {expediente.inspectionTecnica?.observacionesITSE && (
-                <div className="p-4 bg-white rounded border-l-4 border-blue-600 flex gap-3">
-                  <AlertTriangle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-blue-900">{expediente.inspectionTecnica.observacionesITSE}</p>
-                </div>
-              )}
-
               {!validacion.puedeEmitir && validacion.advertencia && (
                 <div className="p-4 bg-white rounded border-l-4 border-red-600 flex gap-3">
                   <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
