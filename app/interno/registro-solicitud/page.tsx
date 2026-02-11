@@ -424,7 +424,7 @@ export default function RegistroSolicitudPage() {
               </div>
 
               {/* CONDICIONAL: Sección 2 - Datos del Representante Legal o Apoderado */}
-              {formData.paso1.quienPresenta !== 'titular' && (
+              {formData.paso1.quienPresenta && formData.paso1.quienPresenta !== 'titular' && (
                 <div className="border-t pt-6 bg-blue-50 p-6 rounded-lg border border-blue-200">
                   <h3 className="font-semibold text-gray-900 mb-4 text-lg">
                     Datos del {formData.paso1.quienPresenta === 'representante' ? 'Representante Legal' : 'Apoderado'}
