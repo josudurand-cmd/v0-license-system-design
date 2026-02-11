@@ -1112,6 +1112,48 @@ export interface EventoConfirmacionEmision {
   sessionId: string
 }
 
+// ===== BANDEJA EMITIDOS TIPOS =====
+
+export interface FiltrosBandejaEmitidos {
+  numeroExpediente?: string
+  numeroDocumento?: string
+  titularNombre?: string
+  tipoDocumento?: TipoDocumentoEmision
+  fechaDesde?: string
+  fechaHasta?: string
+  canal?: 'WEB' | 'VENTANILLA'
+}
+
+export interface ItemBandejaEmitidos {
+  expedienteId: string
+  numeroExpediente: string
+  numeroDocumento: string
+  titular: string
+  tipoDocumento: TipoDocumentoEmision
+  fechaEmision: string
+  canal: 'WEB' | 'VENTANILLA'
+  estado: 'EMITIDO'
+  correoDestinatario: string
+  descargasInternas: number
+  urlDescarga: string
+}
+
+export interface EventoBandejaEmitidos {
+  id: string
+  evento: 'BANDEJA_EMITIDOS_VISTA' | 'LISTADO_FILTRADO' | 'DOCUMENTO_EMITIDO_VISUALIZADO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  accion: string
+  detalles?: {
+    totalRegistros?: number
+    filtrosAplicados?: FiltrosBandejaEmitidos
+    cantidadResultados?: number
+  }
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
