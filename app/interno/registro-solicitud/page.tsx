@@ -99,8 +99,8 @@ export default function RegistroSolicitudPage() {
         formData.paso2.titular.telefono &&
         formData.paso2.titular.correo
 
-      // Si el solicitante es distinto, validar también sus datos
-      if (formData.paso2.solicitante.esDistinto) {
+      // Si quienPresenta !== 'titular', también se requieren datos del representante/apoderado
+      if (formData.paso1.quienPresenta !== 'titular') {
         const solicitanteValido =
           formData.paso2.solicitante.tipoDoc && formData.paso2.solicitante.numero && formData.paso2.solicitante.nombres
 
@@ -331,15 +331,18 @@ export default function RegistroSolicitudPage() {
         )}
 
         {/* Paso 2: Datos del Titular */}
+        {/* Paso 2: Datos del Titular y del Representante/Apoderado */}
         {paso === 2 && (
           <Card className="border-0 shadow-md bg-white">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-lg">Paso 2: Datos del Titular</CardTitle>
+              <CardTitle className="text-lg">
+                Paso 2: Datos {formData.paso1.quienPresenta === 'titular' ? 'del Titular' : 'del Titular y del Representante/Apoderado'}
+              </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-              {/* Sección 1: Datos del Titular */}
+              {/* SIEMPRE: Sección 1 - Datos del Titular */}
               <div>
-                <h3 className="font-semibold text-gray-900 mb-4">Datos del Titular</h3>
+                <h3 className="font-semibold text-gray-900 mb-4 text-lg">Datos del Titular</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de documento</label>
@@ -420,48 +423,16 @@ export default function RegistroSolicitudPage() {
                 </div>
               </div>
 
-              {/* Sección 2: Checkbox - Solicitante distinto */}
+              {/* CONDICIONAL: Sección 2 - Datos del Representante Legal o Apoderado */}
               {formData.paso1.quienPresenta !== 'titular' && (
-                <div className="border-t pt-6">
-                  <label className="flex items-start gap-3 p-4 border-2 border-green-200 rounded cursor-pointer hover:bg-green-50 bg-green-50">
-                    <input
-                      type="checkbox"
-                      checked={formData.paso2.solicitante.esDistinto}
-                      onChange={e => {
-                        setFormData(prev => ({
-                          ...prev,
-                          paso2: {
-                            ...prev.paso2,
-                            solicitante: {
-                              ...prev.paso2.solicitante,
-                              esDistinto: e.target.checked,
-                              // Auto-llenar la relación basada en quien presenta
-                              relacion:
-                                e.target.checked && formData.paso1.quienPresenta === 'representante'
-                                  ? 'representante'
-                                  : e.target.checked && formData.paso1.quienPresenta === 'apoderado'
-                                    ? 'apoderado'
-                                    : '',
-                            },
-                          },
-                        }))
-                      }}
-                      className="mt-1 flex-shrink-0"
-                    />
-                    <span className="text-sm text-gray-900 font-medium">El solicitante es distinto al titular</span>
-                  </label>
-                  <p className="text-xs text-gray-600 mt-2 ml-1">
-                    Marca esto si la solicitud la presenta un {formData.paso1.quienPresenta === 'representante' ? 'representante legal' : 'apoderado'}.
-                  </p>
-                </div>
-              )}
-
-              {/* Sección 3: Datos del Solicitante (si es distinto al titular) */}
-              {formData.paso2.solicitante.esDistinto && formData.paso1.quienPresenta !== 'titular' && (
                 <div className="border-t pt-6 bg-blue-50 p-6 rounded-lg border border-blue-200">
-                  <h3 className="font-semibold text-gray-900 mb-4">
+                  <h3 className="font-semibold text-gray-900 mb-4 text-lg">
                     Datos del {formData.paso1.quienPresenta === 'representante' ? 'Representante Legal' : 'Apoderado'}
                   </h3>
+                  <p className="text-sm text-blue-900 mb-4">
+                    Como el {formData.paso1.quienPresenta === 'representante' ? 'representante legal' : 'apoderado'} es quien presenta la solicitud, completa sus datos a continuación.
+                  </p>
+                  
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de documento</label>
@@ -517,30 +488,15 @@ export default function RegistroSolicitudPage() {
                       placeholder="Ej: María García López"
                     />
                   </div>
-                  <div className="mt-4">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Relación con el Titular
-                    </label>
-                    <select
-                      value={formData.paso2.solicitante.relacion}
-                      onChange={e =>
-                        setFormData(prev => ({
-                          ...prev,
-                          paso2: {
-                            ...prev.paso2,
-                            solicitante: { ...prev.paso2.solicitante, relacion: e.target.value as any },
-                          },
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500 font-medium"
-                      disabled
-                    >
-                      <option value="">Selecciona...</option>
-                      <option value="representante">Representante Legal</option>
-                      <option value="apoderado">Apoderado</option>
-                    </select>
-                    <p className="text-xs text-gray-600 mt-2">
-                      Pre-llenado según tu selección en el Paso 1.
+                  
+                  {/* Campo de relación pre-llenado y deshabilitado */}
+                  <div className="mt-4 p-3 bg-white rounded border border-green-300">
+                    <p className="text-xs text-gray-600 uppercase font-semibold mb-2">Relación con el Titular</p>
+                    <p className="text-lg font-bold text-green-700">
+                      {formData.paso1.quienPresenta === 'representante' ? 'Representante Legal' : 'Apoderado'}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-2">
+                      Pre-llenado automáticamente según tu selección en el Paso 1. Presiona "Continuar" para proceder.
                     </p>
                   </div>
                 </div>
