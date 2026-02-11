@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, FileText, Eye, Download, AlertCircle, History, CheckCircle2, Clock, Lock, AlertTriangle } from 'lucide-react'
 import { validarEmision } from '@/lib/utils'
 import { SeccionITSE } from '@/components/expediente/seccion-itse'
+import { SeccionEvaluacionTecnica } from '@/components/expediente/seccion-evaluacion-tecnica'
 import type { ExpedienteDetalle } from '@/lib/types'
 
 export default function DetalleExpedientePage() {
@@ -43,7 +44,7 @@ export default function DetalleExpedientePage() {
         const mockExpediente: ExpedienteDetalle = {
           id: expedienteId,
           numeroExpediente: 'EXP-2024-0001234',
-          estado: 'APROBADO',
+          estado: 'EN_EVALUACIÓN',
           tipoTramite: 'LICENCIA_FUNCIONAMIENTO',
           fechaIngreso: '2024-02-15',
           horaIngreso: '09:30',
@@ -83,11 +84,19 @@ export default function DetalleExpedientePage() {
             requiereItsePreviaObl: true,
           },
 
+          evaluacionTecnica: {
+            estadoEvaluacion: 'CONFORME',
+            fechaEvaluacion: '2024-02-20 14:30',
+            evaluadorId: 'evaluador-001',
+            observacionesTecnicas: 'Documentación completa. Cumple con normativas técnicas municipales.',
+          },
+
           inspectionTecnica: {
             requiereItsePrevia: true,
             nivelRiesgo: 'ALTO',
-            resultadoITSE: null, // Sin resultado aún - bloquearía emisión
-            observacionesITSE: 'Pendiente de inspección técnica de seguridad',
+            resultadoITSE: 'conforme', // Conforme - permite aprobar (ARQ-005)
+            fechaResultado: '2024-02-22 10:00',
+            observacionesITSE: 'Inspección técnica satisfactoria',
           },
           
           requisitos: [
@@ -311,6 +320,15 @@ export default function DetalleExpedientePage() {
 
       {/* Contenido */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Sección: Evaluación Técnica Municipal (ARQ-005) */}
+        <SeccionEvaluacionTecnica
+          expediente={expediente}
+          onAprobadoExitoso={() => {
+            // Actualizar estado local
+            setExpediente(prev => prev ? { ...prev, estado: 'APROBADO' } : null)
+          }}
+        />
+
         {/* Sección: Inspección Técnica y ITSE Previa (UI-INT-016) */}
         {expediente.requisitoITSE?.requiereItsePreviaObl && (
           <SeccionITSE

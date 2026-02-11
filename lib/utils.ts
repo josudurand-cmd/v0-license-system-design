@@ -212,3 +212,92 @@ export function validarEmision(expediente: {
     tipo: 'error',
   }
 }
+
+// ===== VALIDACIÓN DE TRANSICIÓN A APROBADO (ARQ-005) =====
+
+export interface ValidacionTransicionAprobado {
+  puedeAprobar: boolean
+  motivo?: string
+  razon?: string
+  tipo?: 'listo' | 'pendiente_evaluacion' | 'pendiente_itse' | 'error'
+}
+
+/**
+ * Valida si un expediente en EN_EVALUACIÓN puede pasar a APROBADO
+ * Implementa ARQ-005: Ajuste del Cambio de Estado a APROBADO
+ *
+ * Solo puede pasar a APROBADO si:
+ * Caso A (no requiere ITSE): evaluacion_tecnica = conforme
+ * Caso B (requiere ITSE): evaluacion_tecnica = conforme + resultado_itse = conforme
+ *
+ * RB-ARQ-500: No puede estar APROBADO si existe requisito pendiente
+ * RB-ARQ-501: Si requiere ITSE previa, forma parte de requisitos para aprobar
+ * RB-ARQ-502: APROBADO significa completamente listo para emisión
+ */
+export function validarTransicionAprobado(expediente: {
+  estado: string
+  evaluacionTecnica?: { estadoEvaluacion: 'PENDIENTE' | 'CONFORME' | 'NO_CONFORME' }
+  requesitoITSE?: { requiereItsePreviaObl?: boolean }
+  inspectionTecnica?: { resultadoITSE: null | 'conforme' | 'no_conforme' }
+  requisitos?: Array<{ obligatorio: boolean; estado: string }>
+}): ValidacionTransicionAprobado {
+  // Caso 0: Estado debe ser EN_EVALUACIÓN
+  if (expediente.estado !== 'EN_EVALUACIÓN') {
+    return {
+      puedeAprobar: false,
+      motivo: 'ESTADO_INCORRECTO',
+      razon: 'Solo se puede aprobar desde estado EN_EVALUACIÓN',
+      tipo: 'error',
+    }
+  }
+
+  // Caso 1: Evaluación no iniciada
+  if (!expediente.evaluacionTecnica?.estadoEvaluacion) {
+    return {
+      puedeAprobar: false,
+      motivo: 'EVALUACION_PENDIENTE',
+      razon: 'Evaluación técnica municipal aún no realizada',
+      tipo: 'pendiente_evaluacion',
+    }
+  }
+
+  // Caso 2: Evaluación NO CONFORME → no puede aprobar
+  if (expediente.evaluacionTecnica.estadoEvaluacion === 'NO_CONFORME') {
+    return {
+      puedeAprobar: false,
+      motivo: 'EVALUACION_NO_CONFORME',
+      razon: 'Evaluación técnica con resultado desfavorable',
+      tipo: 'error',
+    }
+  }
+
+  // Caso 3: Evaluación CONFORME pero requiere ITSE previa
+  if (expediente.requesitoITSE?.requiereItsePreviaObl) {
+    if (!expediente.inspectionTecnica?.resultadoITSE) {
+      return {
+        puedeAprobar: false,
+        motivo: 'ITSE_PREVIA_PENDIENTE',
+        razon: 'Evaluación municipal conforme. Pendiente resultado de ITSE previa obligatoria.',
+        tipo: 'pendiente_itse',
+      }
+    }
+
+    // ITSE sin resultado favorable
+    if (expediente.inspectionTecnica.resultadoITSE !== 'conforme') {
+      return {
+        puedeAprobar: false,
+        motivo: 'ITSE_NO_CONFORME',
+        razon: 'ITSE previa con resultado desfavorable. Debe subsanarse antes de aprobar.',
+        tipo: 'error',
+      }
+    }
+  }
+
+  // Caso 4: Evaluación CONFORME + (sin ITSE O ITSE CONFORME) → OK
+  return {
+    puedeAprobar: true,
+    motivo: 'LISTO_PARA_APROBAR',
+    razon: 'Evaluación conforme. ITSE conforme si corresponde.',
+    tipo: 'listo',
+  }
+}

@@ -544,6 +544,14 @@ export interface ExpedienteDetalle {
     fechaResultado?: string
     observacionesITSE?: string
   }
+
+  // Sección 5c: Evaluación Técnica Municipal (ARQ-005)
+  evaluacionTecnica?: {
+    estadoEvaluacion: 'PENDIENTE' | 'CONFORME' | 'NO_CONFORME'
+    fechaEvaluacion?: string
+    evaluadorId?: string
+    observacionesTecnicas?: string
+  }
   
   // Sección 6: Checklist
   requisitos: Requisito[]
