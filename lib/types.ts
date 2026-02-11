@@ -1050,6 +1050,68 @@ export interface EventoEmisionDocumento {
   sessionId: string
 }
 
+// ===== CONFIRMACION EMISION DOCUMENTO TIPOS =====
+
+export interface ConfirmacionEmisionDocumento {
+  id: string
+  expedienteId: string
+  numeroExpediente: string
+  numeroDocumento: string
+  
+  // Documento
+  tipoDocumento: TipoDocumentoEmision
+  estado: 'EMITIDO'
+  
+  // Datos consolidados (solo lectura)
+  titular: {
+    nombre: string
+    razonSocial?: string
+  }
+  actividad: string
+  direccion: string
+  nivelRiesgo: string
+  fechaEmision: string
+  fechaVigencia: string
+  
+  // QR
+  codigoQR: string
+  urlVerificacion: string
+  
+  // Notificaciones
+  notificacionEnviada: boolean
+  correoDestinatario?: string
+  ultimoReenvio?: string
+  
+  // Control
+  descargasInternas: number
+  emitidoPor: {
+    id: string
+    nombre: string
+    apellido: string
+  }
+  
+  // Metadata
+  timestamp: string
+}
+
+export interface EventoConfirmacionEmision {
+  id: string
+  evento: 'CONFIRMACION_EMISION_VISTA' | 'DOCUMENTO_DESCARGADO_INTERNO' | 'NOTIFICACION_REENVIADA' | 'VERIFICACION_QR_GENERADA'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  numeroDocumento: string
+  accion: string
+  detalles?: {
+    correoDestinatario?: string
+    estadoNotificacion?: 'EXITOSA' | 'FALLIDA'
+    razonFalla?: string
+  }
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
