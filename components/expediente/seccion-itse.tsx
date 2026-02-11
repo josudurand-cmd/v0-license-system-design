@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { CheckCircle2, AlertTriangle, Clock, Lock } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, Clock, Lock, RefreshCw } from 'lucide-react'
 
 interface SeccionITSEProps {
   expedienteId: string
@@ -12,6 +12,7 @@ interface SeccionITSEProps {
   nivelRiesgo: string
   resultadoActual: null | 'conforme' | 'no_conforme'
   observacionesITSE?: string
+  estadoExpediente?: string
   onResultadoRegistrado: (resultado: 'conforme' | 'no_conforme') => void
 }
 
@@ -21,10 +22,12 @@ export function SeccionITSE({
   nivelRiesgo,
   resultadoActual,
   observacionesITSE,
+  estadoExpediente,
   onResultadoRegistrado,
 }: SeccionITSEProps) {
   const [registrando, setRegistrando] = useState(false)
   const [expandido, setExpandido] = useState(false)
+  const [modoNuevaInspeccion, setModoNuevaInspeccion] = useState(false)
   const [formData, setFormData] = useState({
     resultado: resultadoActual || 'conforme',
     fechaInspeccion: '',
@@ -33,7 +36,10 @@ export function SeccionITSE({
   })
 
   // RB-ITSE-401: Si ya está registrado, mostrar como inmutable
-  const esInmutable = resultadoActual !== null
+  const esInmutable = resultadoActual !== null && !modoNuevaInspeccion
+  
+  // ARQ-006: Permitir nueva inspección solo si OBSERVADO y resultado NO CONFORME
+  const puedeRegistrarNuevaInspeccion = estadoExpediente === 'OBSERVADO' && resultadoActual === 'no_conforme'
 
   const handleRegistrarResultado = async () => {
     if (!formData.resultado || !formData.fechaInspeccion) {
@@ -62,6 +68,13 @@ export function SeccionITSE({
       if (response.ok) {
         console.log('[v0] Resultado ITSE registrado:', data)
         onResultadoRegistrado(formData.resultado as 'conforme' | 'no_conforme')
+        
+        // Si es nueva inspección, mostrar mensaje de subsanación registrada
+        if (modoNuevaInspeccion && formData.resultado === 'conforme') {
+          alert('Nueva inspección registrada como conforme. Expediente pasa a EN_EVALUACIÓN para aprobación.')
+          setModoNuevaInspeccion(false)
+        }
+        
         alert('Resultado ITSE registrado correctamente')
         setExpandido(false)
       } else {
@@ -155,9 +168,40 @@ export function SeccionITSE({
           </div>
         )}
 
-        {/* Formulario de Registro */}
+        {/* ARQ-006: Mensaje cuando ITSE NO CONFORME */}
+        {resultadoActual === 'no_conforme' && (
+          <div className="p-4 bg-white rounded border-l-4 border-red-600 flex gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-red-900 mb-2">Inspección con resultado desfavorable</p>
+              <p className="text-xs text-red-800 mb-3">
+                Se ha generado automáticamente una observación técnica. El expediente está en espera de subsanación.
+              </p>
+              {puedeRegistrarNuevaInspeccion && !modoNuevaInspeccion && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setModoNuevaInspeccion(true)}
+                  className="gap-2 text-red-700 border-red-300 hover:bg-red-50"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Registrar nueva inspección
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Formulario de Registro / Nueva Inspección */}
         {!esInmutable && (
           <div className="space-y-4 pt-4 border-t border-gray-200">
+            {modoNuevaInspeccion && (
+              <div className="p-3 bg-blue-50 rounded border border-blue-200 flex gap-2">
+                <RefreshCw className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-blue-900">Registrando nueva inspección tras subsanación</p>
+              </div>
+            )}
+            
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Resultado de Inspección *</label>
               <div className="grid grid-cols-2 gap-3">

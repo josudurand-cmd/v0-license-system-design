@@ -301,3 +301,62 @@ export function validarTransicionAprobado(expediente: {
     tipo: 'listo',
   }
 }
+
+// ===== MANEJO DE ITSE NO CONFORME (ARQ-006) =====
+
+export interface GenerarObservacionITSEResult {
+  observacion: {
+    id: string
+    tipoObservacion: 'RESULTADO_ITSE_NO_CONFORME'
+    descripcion: string
+    accionRequerida: 'REGISTRAR_NUEVA_INSPECCION'
+    estado: 'PENDIENTE_SUBSANACION'
+  }
+  cambioEstado: {
+    estadoAnterior: string
+    estadoNuevo: 'OBSERVADO'
+    motivo: string
+  }
+}
+
+/**
+ * Genera una observación técnica automática cuando ITSE es NO CONFORME
+ * Implementa ARQ-006 + RB-ARQ-600
+ *
+ * No crea estado nuevo, reutiliza sistema de observaciones existente
+ * El expediente cambia a OBSERVADO automáticamente
+ */
+export function generarObservacionITSENoConforme(expediente: {
+  id: string
+  numeroExpediente: string
+  inspectionTecnica?: { observacionesITSE?: string }
+}): GenerarObservacionITSEResult {
+  const observacionId = `OBS-ITSE-${Date.now()}`
+
+  return {
+    observacion: {
+      id: observacionId,
+      tipoObservacion: 'RESULTADO_ITSE_NO_CONFORME' as any,
+      descripcion: `Inspección Técnica de Seguridad con resultado desfavorable. ${expediente.inspectionTecnica?.observacionesITSE ? `Observaciones: ${expediente.inspectionTecnica.observacionesITSE}` : 'Se requiere subsanación de deficiencias detectadas.'}`,
+      accionRequerida: 'REGISTRAR_NUEVA_INSPECCION' as any,
+      estado: 'PENDIENTE_SUBSANACION',
+    },
+    cambioEstado: {
+      estadoAnterior: 'EN_EVALUACIÓN',
+      estadoNuevo: 'OBSERVADO',
+      motivo: 'Resultado ITSE desfavorable genera observación técnica automática (RB-ARQ-600)',
+    },
+  }
+}
+
+/**
+ * Valida si un resultado ITSE NO CONFORME puede ser reemplazado por una nueva inspección
+ * Implementa RB-ARQ-602 (nueva inspección reemplaza resultado anterior)
+ */
+export function puedeRegistrarNuevaInspeccion(expediente: {
+  estado: string
+  inspectionTecnica?: { resultadoITSE: null | 'conforme' | 'no_conforme' }
+}): boolean {
+  // Solo si está OBSERVADO y tiene resultado ITSE no conforme
+  return expediente.estado === 'OBSERVADO' && expediente.inspectionTecnica?.resultadoITSE === 'no_conforme'
+}
