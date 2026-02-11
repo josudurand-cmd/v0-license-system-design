@@ -12,9 +12,10 @@ interface Paso2Props {
   data: WizardFormData['paso2']
   onUpdate: (data: WizardFormData['paso2']) => void
   tipoPersona?: string
+  quienPresenta?: string // Nueva prop para determinar si mostrar checkbox
 }
 
-export default function Paso2({ data, onUpdate, tipoPersona }: Paso2Props) {
+export default function Paso2({ data, onUpdate, tipoPersona, quienPresenta }: Paso2Props) {
   const [erroresTitular, setErroresTitular] = useState<Record<string, string>>({})
   const [erroresSolicitante, setErroresSolicitante] = useState<Record<string, string>>({})
 
@@ -165,21 +166,23 @@ export default function Paso2({ data, onUpdate, tipoPersona }: Paso2Props) {
         </p>
       </div>
 
-      {/* Checkbox: ¿Es distinto el solicitante? */}
-      <div className="border-t pt-6">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={data.solicitante.esDistinto}
-            onChange={(e) => handleToggleSolicitanteDistinto(e.target.checked)}
-            className="w-4 h-4 text-green-600"
-          />
-          <span className="font-semibold">El solicitante es distinto al titular</span>
-        </label>
-        <p className="text-xs text-gray-600 mt-2 ml-6">
-          Marca esto si la solicitud la presenta un representante legal o apoderado.
-        </p>
-      </div>
+      {/* Checkbox: ¿Es distinto el solicitante? - SOLO si no es titular */}
+      {quienPresenta !== 'titular' && (
+        <div className="border-t pt-6">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={data.solicitante.esDistinto}
+              onChange={(e) => handleToggleSolicitanteDistinto(e.target.checked)}
+              className="w-4 h-4 text-green-600"
+            />
+            <span className="font-semibold">El solicitante es distinto al titular</span>
+          </label>
+          <p className="text-xs text-gray-600 mt-2 ml-6">
+            Marca esto si la solicitud la presenta un representante legal o apoderado.
+          </p>
+        </div>
+      )}
 
       {/* Datos del Solicitante (si es distinto) */}
       {data.solicitante.esDistinto && (

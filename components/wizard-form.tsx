@@ -229,7 +229,7 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
 
             {/* Renderizar componente del paso actual */}
             {currentStep === 1 && <Paso1 data={formData.paso1} onUpdate={(data) => handleUpdateForm('paso1', data)} />}
-            {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} />}
+            {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} />}
             {currentStep === 3 && <Paso3 data={formData.paso3} onUpdate={(data) => handleUpdateForm('paso3', data)} />}
             {currentStep === 4 && <Paso4 data={formData.paso4} onUpdate={(data) => handleUpdateForm('paso4', data)} formData={formData} />}
             {currentStep === 5 && <Paso5 data={formData.paso5} onUpdate={(data) => handleUpdateForm('paso5', data)} requisitos={calcularRequisitos(formData.paso3, formData.paso4, formData.paso1.tipoPersona)} />}
