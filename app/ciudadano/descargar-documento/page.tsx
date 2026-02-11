@@ -171,9 +171,10 @@ export default function DescargarDocumentoPage() {
             </div>
             <button
               onClick={() => router.back()}
-              className="p-2 hover:bg-green-600 rounded-lg transition-colors"
+              className="p-3 bg-white/20 hover:bg-white/30 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+              title="Volver"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-6 h-6" />
             </button>
           </div>
         </div>
