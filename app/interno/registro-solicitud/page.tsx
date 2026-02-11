@@ -91,13 +91,23 @@ export default function RegistroSolicitudPage() {
       return !!(formData.paso1.tipoProcedimiento && formData.paso1.tipoPersona && formData.paso1.quienPresenta)
     }
     if (paso === 2) {
-      return !!(
+      // Validar datos del titular (siempre obligatorio)
+      const titularValido =
         formData.paso2.titular.tipoDoc &&
         formData.paso2.titular.numero &&
         formData.paso2.titular.nombres &&
         formData.paso2.titular.telefono &&
         formData.paso2.titular.correo
-      )
+
+      // Si el solicitante es distinto, validar también sus datos
+      if (formData.paso2.solicitante.esDistinto) {
+        const solicitanteValido =
+          formData.paso2.solicitante.tipoDoc && formData.paso2.solicitante.numero && formData.paso2.solicitante.nombres
+
+        return titularValido && solicitanteValido
+      }
+
+      return titularValido
     }
     if (paso === 3) {
       return !!(formData.paso3.direccion && formData.paso3.area && formData.paso3.noPisos)
@@ -326,85 +336,215 @@ export default function RegistroSolicitudPage() {
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-lg">Paso 2: Datos del Titular</CardTitle>
             </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de documento</label>
-                  <select
-                    value={formData.paso2.titular.tipoDoc}
-                    onChange={e =>
-                      setFormData(prev => ({
-                        ...prev,
-                        paso2: {
-                          ...prev.paso2,
-                          titular: { ...prev.paso2.titular, tipoDoc: e.target.value as any },
-                        },
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
-                  >
-                    <option value="">Selecciona...</option>
-                    <option value="DNI">DNI</option>
-                    <option value="CE">Carné de Extranjería</option>
-                    <option value="RUC">RUC</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">N° Documento</label>
-                  <Input
-                    value={formData.paso2.titular.numero}
-                    onChange={e =>
-                      setFormData(prev => ({
-                        ...prev,
-                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, numero: e.target.value } },
-                      }))
-                    }
-                    placeholder="12345678"
-                  />
-                </div>
-              </div>
+            <CardContent className="p-6 space-y-6">
+              {/* Sección 1: Datos del Titular */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Nombres y Apellidos</label>
-                <Input
-                  value={formData.paso2.titular.nombres}
-                  onChange={e =>
-                    setFormData(prev => ({
-                      ...prev,
-                      paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, nombres: e.target.value } },
-                    }))
-                  }
-                  placeholder="Ej: Juan Pérez García"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Teléfono</label>
+                <h3 className="font-semibold text-gray-900 mb-4">Datos del Titular</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de documento</label>
+                    <select
+                      value={formData.paso2.titular.tipoDoc}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: {
+                            ...prev.paso2,
+                            titular: { ...prev.paso2.titular, tipoDoc: e.target.value as any },
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
+                    >
+                      <option value="">Selecciona...</option>
+                      <option value="DNI">DNI</option>
+                      <option value="CE">Carné de Extranjería</option>
+                      <option value="RUC">RUC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">N° Documento</label>
+                    <Input
+                      value={formData.paso2.titular.numero}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, numero: e.target.value } },
+                        }))
+                      }
+                      placeholder="12345678"
+                    />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Nombres y Apellidos</label>
                   <Input
-                    value={formData.paso2.titular.telefono}
+                    value={formData.paso2.titular.nombres}
                     onChange={e =>
                       setFormData(prev => ({
                         ...prev,
-                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, telefono: e.target.value } },
+                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, nombres: e.target.value } },
                       }))
                     }
-                    placeholder="987654321"
+                    placeholder="Ej: Juan Pérez García"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Correo</label>
-                  <Input
-                    type="email"
-                    value={formData.paso2.titular.correo}
-                    onChange={e =>
-                      setFormData(prev => ({
-                        ...prev,
-                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, correo: e.target.value } },
-                      }))
-                    }
-                    placeholder="juan@example.com"
-                  />
+                <div className="grid grid-cols-2 gap-4 mt-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Teléfono</label>
+                    <Input
+                      value={formData.paso2.titular.telefono}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, telefono: e.target.value } },
+                        }))
+                      }
+                      placeholder="987654321"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Correo</label>
+                    <Input
+                      type="email"
+                      value={formData.paso2.titular.correo}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, correo: e.target.value } },
+                        }))
+                      }
+                      placeholder="juan@example.com"
+                    />
+                  </div>
                 </div>
               </div>
+
+              {/* Sección 2: Checkbox - Solicitante distinto */}
+              {formData.paso1.quienPresenta !== 'titular' && (
+                <div className="border-t pt-6">
+                  <label className="flex items-start gap-3 p-4 border-2 border-green-200 rounded cursor-pointer hover:bg-green-50 bg-green-50">
+                    <input
+                      type="checkbox"
+                      checked={formData.paso2.solicitante.esDistinto}
+                      onChange={e => {
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: {
+                            ...prev.paso2,
+                            solicitante: {
+                              ...prev.paso2.solicitante,
+                              esDistinto: e.target.checked,
+                              // Auto-llenar la relación basada en quien presenta
+                              relacion:
+                                e.target.checked && formData.paso1.quienPresenta === 'representante'
+                                  ? 'representante'
+                                  : e.target.checked && formData.paso1.quienPresenta === 'apoderado'
+                                    ? 'apoderado'
+                                    : '',
+                            },
+                          },
+                        }))
+                      }}
+                      className="mt-1 flex-shrink-0"
+                    />
+                    <span className="text-sm text-gray-900 font-medium">El solicitante es distinto al titular</span>
+                  </label>
+                  <p className="text-xs text-gray-600 mt-2 ml-1">
+                    Marca esto si la solicitud la presenta un {formData.paso1.quienPresenta === 'representante' ? 'representante legal' : 'apoderado'}.
+                  </p>
+                </div>
+              )}
+
+              {/* Sección 3: Datos del Solicitante (si es distinto al titular) */}
+              {formData.paso2.solicitante.esDistinto && formData.paso1.quienPresenta !== 'titular' && (
+                <div className="border-t pt-6 bg-blue-50 p-6 rounded-lg border border-blue-200">
+                  <h3 className="font-semibold text-gray-900 mb-4">
+                    Datos del {formData.paso1.quienPresenta === 'representante' ? 'Representante Legal' : 'Apoderado'}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de documento</label>
+                      <select
+                        value={formData.paso2.solicitante.tipoDoc}
+                        onChange={e =>
+                          setFormData(prev => ({
+                            ...prev,
+                            paso2: {
+                              ...prev.paso2,
+                              solicitante: { ...prev.paso2.solicitante, tipoDoc: e.target.value as any },
+                            },
+                          }))
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
+                      >
+                        <option value="">Selecciona...</option>
+                        <option value="DNI">DNI</option>
+                        <option value="CE">Carné de Extranjería</option>
+                        <option value="RUC">RUC</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">N° Documento</label>
+                      <Input
+                        value={formData.paso2.solicitante.numero}
+                        onChange={e =>
+                          setFormData(prev => ({
+                            ...prev,
+                            paso2: {
+                              ...prev.paso2,
+                              solicitante: { ...prev.paso2.solicitante, numero: e.target.value },
+                            },
+                          }))
+                        }
+                        placeholder="12345678"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Nombres Completos</label>
+                    <Input
+                      value={formData.paso2.solicitante.nombres}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: {
+                            ...prev.paso2,
+                            solicitante: { ...prev.paso2.solicitante, nombres: e.target.value },
+                          },
+                        }))
+                      }
+                      placeholder="Ej: María García López"
+                    />
+                  </div>
+                  <div className="mt-4">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Relación con el Titular
+                    </label>
+                    <select
+                      value={formData.paso2.solicitante.relacion}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          paso2: {
+                            ...prev.paso2,
+                            solicitante: { ...prev.paso2.solicitante, relacion: e.target.value as any },
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500 font-medium"
+                      disabled
+                    >
+                      <option value="">Selecciona...</option>
+                      <option value="representante">Representante Legal</option>
+                      <option value="apoderado">Apoderado</option>
+                    </select>
+                    <p className="text-xs text-gray-600 mt-2">
+                      Pre-llenado según tu selección en el Paso 1.
+                    </p>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
