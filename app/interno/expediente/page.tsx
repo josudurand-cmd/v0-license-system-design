@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, FileText, Eye, Download, AlertCircle, History, CheckCircle2, Clock } from 'lucide-react'
+import { ArrowLeft, FileText, Eye, Download, AlertCircle, History, CheckCircle2, Clock, Lock, AlertTriangle } from 'lucide-react'
+import { validarEmision } from '@/lib/utils'
 import type { ExpedienteDetalle } from '@/lib/types'
 
 export default function DetalleExpedientePage() {
@@ -15,6 +16,7 @@ export default function DetalleExpedientePage() {
   const [expediente, setExpediente] = useState<ExpedienteDetalle | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [emitiendoDocumento, setEmitiendoDocumento] = useState(false)
   const tieneRequisitosPendientes = expediente ? expediente.requisitos.some(r => r.obligatorio && r.estado === 'PENDIENTE') : false;
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function DetalleExpedientePage() {
         const mockExpediente: ExpedienteDetalle = {
           id: expedienteId,
           numeroExpediente: 'EXP-2024-0001234',
-          estado: 'INGRESADO',
+          estado: 'APROBADO',
           tipoTramite: 'LICENCIA_FUNCIONAMIENTO',
           fechaIngreso: '2024-02-15',
           horaIngreso: '09:30',
@@ -58,21 +60,33 @@ export default function DetalleExpedientePage() {
           establecimiento: {
             direccion: 'Calle Principal 123, Mz A, Lote 5',
             referencia: 'Frente a la tienda de telas',
-            areaMts2: 85,
-            aforo: 50,
-            numeroPisos: 2,
+            areaMts2: 600,
+            aforo: 150,
+            numeroPisos: 3,
             requiereRevision: false,
           },
           
           actividad: {
             tipo: 'Comercio General',
-            giroPrincipal: 'Tienda de Ropa',
-            actividadesSecundarias: ['Accesorios', 'Calzado'],
+            giroPrincipal: 'Restaurante',
+            actividadesSecundarias: ['Bebidas', 'Entretenimiento'],
           },
           
           nivelRiesgo: {
-            estado: 'ESTIMADO',
-            valor: 'BAJO',
+            estado: 'CALCULADO',
+            valor: 'ALTO',
+          },
+
+          requisitoITSE: {
+            requiere: 'ITSE_PREVIA',
+            requiereItsePreviaObl: true,
+          },
+
+          inspectionTecnica: {
+            requiereItsePrevia: true,
+            nivelRiesgo: 'ALTO',
+            resultadoITSE: null, // Sin resultado aún - bloquearía emisión
+            observacionesITSE: 'Pendiente de inspección técnica de seguridad',
           },
           
           requisitos: [
@@ -91,13 +105,6 @@ export default function DetalleExpedientePage() {
               obligatorio: true,
               estado: 'ADJUNTADO',
               documentoId: 'doc-002',
-            },
-            {
-              id: 'req-003',
-              nombre: 'Comprobante de domicilio',
-              tipo: 'GENERAL',
-              obligatorio: true,
-              estado: 'PENDIENTE',
             },
             {
               id: 'req-004',
@@ -159,9 +166,15 @@ export default function DetalleExpedientePage() {
               usuario: 'administrado',
               timestamp: '2024-02-15 09:35',
             },
+            {
+              id: 'hist-003',
+              evento: 'Expediente Aprobado',
+              usuario: 'evaluador',
+              timestamp: '2024-02-15 14:00',
+            },
           ],
           
-          ultimaActualizacion: '2024-02-15 09:35',
+          ultimaActualizacion: '2024-02-15 14:00',
         }
 
         setExpediente(mockExpediente)
@@ -170,6 +183,8 @@ export default function DetalleExpedientePage() {
         console.log('[v0] Auditoria: EXPEDIENTE_DETALLE_VISTA', {
           expedienteId,
           numeroExpediente: mockExpediente.numeroExpediente,
+          nivelRiesgo: mockExpediente.nivelRiesgo.valor,
+          requiereItsePreviaObl: mockExpediente.requisitoITSE?.requiereItsePreviaObl,
           timestamp: new Date(),
         })
       } catch (err) {
@@ -182,6 +197,39 @@ export default function DetalleExpedientePage() {
 
     cargarExpediente()
   }, [expedienteId])
+
+  const handleEmitir = async () => {
+    if (!expediente) return
+
+    setEmitiendoDocumento(true)
+
+    try {
+      const response = await fetch('/api/expediente/emitir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          expedienteId: expediente.id,
+          numeroExpediente: expediente.numeroExpediente,
+          usuarioId: 'usuario-mock',
+        }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        console.log('[v0] Documento emitido:', data)
+        alert(`Licencia emitida: ${data.numeroDocumento}`)
+        router.push('/interno/bandeja-emitidos')
+      } else {
+        alert(`Error: ${data.advertencia || data.error}`)
+      }
+    } catch (error) {
+      console.error('Error al emitir:', error)
+      alert('Error al emitir documento')
+    } finally {
+      setEmitiendoDocumento(false)
+    }
+  }
 
   if (cargando) {
     return (
@@ -216,6 +264,13 @@ export default function DetalleExpedientePage() {
     )
   }
 
+  // ARQ-004: Validar si se puede emitir
+  const validacion = validarEmision({
+    estado: expediente.estado,
+    requesitoITSE: expediente.requisitoITSE,
+    inspectionTecnica: expediente.inspectionTecnica,
+  })
+
   return (
     <main className="min-h-screen bg-gray-50">
       {/* Encabezado Fijo */}
@@ -232,6 +287,7 @@ export default function DetalleExpedientePage() {
                   <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                     expediente.estado === 'INGRESADO' ? 'bg-blue-100 text-blue-800' :
                     expediente.estado === 'EN_REVISIÓN' ? 'bg-yellow-100 text-yellow-800' :
+                    expediente.estado === 'APROBADO' ? 'bg-green-100 text-green-800' :
                     'bg-gray-100 text-gray-800'
                   }`}>
                     {expediente.estado}
@@ -254,6 +310,71 @@ export default function DetalleExpedientePage() {
 
       {/* Contenido */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Sección: Inspección Técnica y ITSE Previa (ARQ-004) */}
+        {expediente.estado === 'APROBADO' && (
+          <Card className={`mb-6 border-0 shadow-md border-l-4 ${validacion.puedeEmitir ? 'border-green-600 bg-green-50' : 'border-red-600 bg-red-50'}`}>
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-3">
+                {validacion.puedeEmitir ? (
+                  <CheckCircle2 className="w-5 h-5 text-green-600" />
+                ) : (
+                  <Lock className="w-5 h-5 text-red-600" />
+                )}
+                <CardTitle className={validacion.puedeEmitir ? 'text-green-900' : 'text-red-900'}>
+                  Inspección Técnica de Seguridad
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 bg-white rounded border border-gray-200">
+                  <p className="text-xs text-gray-600 uppercase font-semibold mb-2">Nivel de Riesgo</p>
+                  <p className="text-lg font-bold text-gray-900">{expediente.inspectionTecnica?.nivelRiesgo}</p>
+                </div>
+                <div className="p-4 bg-white rounded border border-gray-200">
+                  <p className="text-xs text-gray-600 uppercase font-semibold mb-2">ITSE Previa Obligatoria</p>
+                  <p className="text-lg font-bold text-gray-900">
+                    {expediente.inspectionTecnica?.requiereItsePrevia ? 'Sí' : 'No'}
+                  </p>
+                </div>
+                <div className={`p-4 rounded border ${!expediente.inspectionTecnica?.resultadoITSE ? 'bg-yellow-50 border-yellow-200' : expediente.inspectionTecnica.resultadoITSE === 'conforme' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+                  <p className="text-xs text-gray-600 uppercase font-semibold mb-2">Resultado ITSE</p>
+                  <p className={`text-lg font-bold ${!expediente.inspectionTecnica?.resultadoITSE ? 'text-yellow-700' : expediente.inspectionTecnica.resultadoITSE === 'conforme' ? 'text-green-700' : 'text-red-700'}`}>
+                    {expediente.inspectionTecnica?.resultadoITSE ? (expediente.inspectionTecnica.resultadoITSE === 'conforme' ? 'Conforme' : 'No Conforme') : 'Pendiente'}
+                  </p>
+                </div>
+              </div>
+
+              {expediente.inspectionTecnica?.observacionesITSE && (
+                <div className="p-4 bg-white rounded border-l-4 border-blue-600 flex gap-3">
+                  <AlertTriangle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-blue-900">{expediente.inspectionTecnica.observacionesITSE}</p>
+                </div>
+              )}
+
+              {!validacion.puedeEmitir && validacion.advertencia && (
+                <div className="p-4 bg-white rounded border-l-4 border-red-600 flex gap-3">
+                  <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm font-semibold text-red-900">{validacion.advertencia}</p>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-2">
+                {validacion.puedeEmitir && expediente.estado === 'APROBADO' && (
+                  <Button
+                    onClick={handleEmitir}
+                    disabled={emitiendoDocumento}
+                    className="bg-green-600 hover:bg-green-700 text-white gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    {emitiendoDocumento ? 'Emitiendo...' : 'Emitir Licencia'}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Sección 2: Titular */}
         <Card className="mb-6 border-0 shadow-md">
           <CardHeader>

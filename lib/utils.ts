@@ -147,3 +147,68 @@ export function determinarRequisitoITSE(nivelRiesgo: NivelRiesgoValor): Resultad
       }
   }
 }
+
+// ===== VALIDACIÓN DE EMISIÓN CONDICIONADA (ARQ-004) =====
+
+export interface ValidacionEmision {
+  puedeEmitir: boolean
+  motivo?: string
+  advertencia?: string
+  tipo?: 'exito' | 'advertencia' | 'error'
+}
+
+/**
+ * Valida si un expediente APROBADO puede ser emitido
+ * Controla que si requiere ITSE previa, haya resultado favorable
+ *
+ * ARQ-004: Control de Emisión Condicionada por ITSE Previa
+ */
+export function validarEmision(expediente: {
+  estado: string
+  requesitoITSE?: { requiereItsePreviaObl?: boolean }
+  inspectionTecnica?: { resultadoITSE: null | 'conforme' | 'no_conforme' }
+}): ValidacionEmision {
+  // Caso 1: No requiere ITSE previa → OK
+  if (!expediente.requesitoITSE?.requiereItsePreviaObl) {
+    return {
+      puedeEmitir: true,
+      tipo: 'exito',
+    }
+  }
+
+  // Caso 2: Requiere ITSE previa pero no hay resultado
+  if (!expediente.inspectionTecnica?.resultadoITSE) {
+    return {
+      puedeEmitir: false,
+      motivo: 'ITSE_PREVIA_PENDIENTE',
+      advertencia:
+        'Este expediente requiere ITSE previa obligatoria. No es posible emitir la licencia hasta contar con resultado favorable de inspección.',
+      tipo: 'error',
+    }
+  }
+
+  // Caso 3: Requiere ITSE previa pero resultado es NO CONFORME
+  if (expediente.inspectionTecnica.resultadoITSE === 'no_conforme') {
+    return {
+      puedeEmitir: false,
+      motivo: 'ITSE_NO_CONFORME',
+      advertencia: 'Inspección con resultado desfavorable. Debe subsanarse antes de continuar.',
+      tipo: 'error',
+    }
+  }
+
+  // Caso 4: Requiere ITSE previa y resultado es CONFORME → OK
+  if (expediente.inspectionTecnica.resultadoITSE === 'conforme') {
+    return {
+      puedeEmitir: true,
+      tipo: 'exito',
+    }
+  }
+
+  // Default: bloquear por seguridad
+  return {
+    puedeEmitir: false,
+    motivo: 'ESTADO_ITSE_DESCONOCIDO',
+    tipo: 'error',
+  }
+}

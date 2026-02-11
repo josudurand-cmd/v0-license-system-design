@@ -530,6 +530,20 @@ export interface ExpedienteDetalle {
     estado: 'ESTIMADO' | 'CALCULADO'
     valor: NivelRiesgo
   }
+
+  // Sección 5b: ITSE Previa Obligatoria (ARQ-004)
+  requisitoITSE?: {
+    requiere: 'NO_REQUIERE' | 'ITSE_POSTERIOR' | 'ITSE_PREVIA'
+    requiereItsePreviaObl: boolean
+  }
+
+  inspectionTecnica?: {
+    requiereItsePrevia: boolean
+    nivelRiesgo: NivelRiesgo
+    resultadoITSE: null | 'conforme' | 'no_conforme'
+    fechaResultado?: string
+    observacionesITSE?: string
+  }
   
   // Sección 6: Checklist
   requisitos: Requisito[]
