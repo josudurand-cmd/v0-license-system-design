@@ -144,7 +144,8 @@ export default function ResultadoEvaluacionPage() {
           resultadoFinal,
           timestamp: new Date(),
         })
-        router.push('/interno/bandeja-evaluacion')
+        // Ir a página de emisión
+        router.push(`/interno/expediente/emision?id=${expedienteId}`)
       } else {
         alert('Error al registrar resultado')
       }

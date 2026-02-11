@@ -980,6 +980,76 @@ export interface EventoResultadoEvaluacion {
   sessionId: string
 }
 
+// ===== EMISION DE DOCUMENTO TIPOS =====
+
+export type TipoDocumentoEmision = 'LICENCIA_FUNCIONAMIENTO' | 'ITSE' | 'LICENCIA_ITSE'
+
+export type PlantillaDocumento = 'PLANTILLA_ESTANDAR' | 'PLANTILLA_ESPECIAL'
+
+export interface DocumentoEmitido {
+  id: string
+  expedienteId: string
+  numeroExpediente: string
+  
+  // Documento
+  numeroDocumento: string
+  tipoDocumento: TipoDocumentoEmision
+  plantillaUtilizada: PlantillaDocumento
+  
+  // Contenido (solo lectura)
+  titular: {
+    nombre: string
+    razonSocial?: string
+    ruc: string
+  }
+  direccion: string
+  actividad: string
+  nivelRiesgo: string
+  area?: number
+  aforo?: number
+  
+  // QR y verificación
+  codigoQR: string
+  urlVerificacion: string
+  
+  // Vigencia
+  fechaEmision: string
+  fechaVigencia?: string
+  
+  // Control
+  estado: 'GENERADO' | 'DESCARGADO' | 'VENCIDO'
+  emitidoPor: {
+    id: string
+    nombre: string
+    apellido: string
+  }
+  urlDescarga: string
+  
+  // Metadata
+  timestamp: string
+}
+
+export interface EventoEmisionDocumento {
+  id: string
+  evento: 'EMISION_DOCUMENTO_VISTA' | 'DOCUMENTO_GENERADO' | 'DOCUMENTO_QR_GENERADO' | 'EXPEDIENTE_CAMBIO_ESTADO_EMITIDO'
+  timestamp: string
+  usuarioId: string
+  rol: RoleInterno
+  expedienteId: string
+  numeroDocumento?: string
+  tipoDocumento?: TipoDocumentoEmision
+  estadoAnterior?: EstadoExpediente
+  estadoNuevo?: EstadoExpediente
+  accion: string
+  detalles?: {
+    plantilla?: PlantillaDocumento
+    qrGenerado?: boolean
+    urlVerificacion?: string
+  }
+  ip: string
+  sessionId: string
+}
+
 // Tipos de negocio disponibles
 export const BUSINESS_TYPES: BusinessType[] = [
   {
