@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { calcularNivelRiesgo } from '@/lib/utils'
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,10 +12,21 @@ export async function POST(request: NextRequest) {
     // RB-INT-160: Igualdad de flujo - mismo flujo que web pero con canal VENTANILLA
     // RB-INT-161: Simulación obligatoria - generar expediente automáticamente
     // RB-INT-162: Redirección obligatoria - devolver datos para ir a detalle
+    // ARQ-002: Cálculo automático del nivel de riesgo
 
     // Generar número de expediente
     const timestamp = Date.now()
     const numeroExpediente = `EXP-2025-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`
+
+    // ARQ-002: Calcular nivel de riesgo basado en datos del establecimiento
+    const nivelRiesgoCalculado = calcularNivelRiesgo({
+      areaMts2: formData.establecimiento?.areaMts2 || 0,
+      numeroPisos: formData.establecimiento?.numeroPisos || 1,
+      tieneGLP: formData.establecimiento?.tieneGLP || false,
+      tieneCaldero: formData.establecimiento?.tieneCaldero || false,
+      tieneUsuariosNoAutosuficientes: formData.establecimiento?.tieneUsuariosNoAutosuficientes || false,
+      categoria: formData.actividad?.tipo || '',
+    })
 
     // Mock expediente con estado INGRESADO y canal VENTANILLA
     const expediente = {
@@ -26,6 +38,10 @@ export async function POST(request: NextRequest) {
       creadoPorTipo: 'PERSONAL',
       creadoPorSesionId: usuarioId,
       datos: formData,
+      nivelRiesgo: {
+        estado: 'CALCULADO',
+        valor: nivelRiesgoCalculado,
+      },
       fechaIngreso: new Date().toISOString(),
       horaIngreso: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
       requisitos: {
@@ -33,7 +49,7 @@ export async function POST(request: NextRequest) {
         especiales: [],
         itse: [],
         proceduraTupaId: '',
-        nivelRiesgoITSE: 'medio' as const,
+        nivelRiesgoITSE: nivelRiesgoCalculado === 'BAJO' ? 'bajo' : nivelRiesgoCalculado === 'MEDIO' ? 'medio' : nivelRiesgoCalculado === 'ALTO' ? 'alto' : 'muy_alto',
       },
       historialEventos: [
         {
@@ -46,6 +62,7 @@ export async function POST(request: NextRequest) {
           detalles: {
             numeroExpediente,
             canal: 'VENTANILLA',
+            nivelRiesgo: nivelRiesgoCalculado,
           },
           ip: request.headers.get('x-forwarded-for') || 'unknown',
           sessionId: usuarioId,
@@ -58,7 +75,18 @@ export async function POST(request: NextRequest) {
       numeroExpediente,
       usuarioId,
       channel: 'VENTANILLA',
+      nivelRiesgoCalculado,
       timestamp: new Date(),
+    })
+
+    console.log('[v0] ARQ-002: Nivel de riesgo calculado', {
+      numeroExpediente,
+      areaMts2: formData.establecimiento?.areaMts2,
+      numeroPisos: formData.establecimiento?.numeroPisos,
+      tieneGLP: formData.establecimiento?.tieneGLP,
+      tieneCaldero: formData.establecimiento?.tieneCaldero,
+      tieneUsuariosNoAutosuficientes: formData.establecimiento?.tieneUsuariosNoAutosuficientes,
+      nivelRiesgo: nivelRiesgoCalculado,
     })
 
     // Agregar a mock global para que aparezca en bandeja
@@ -72,6 +100,7 @@ export async function POST(request: NextRequest) {
       success: true,
       numeroExpediente,
       expedienteId: expediente.id,
+      nivelRiesgo: nivelRiesgoCalculado,
       mensaje: `Solicitud creada exitosamente. Expediente: ${numeroExpediente}`,
     })
   } catch (error) {
