@@ -33,7 +33,6 @@ export default function RegistroSolicitudPage() {
         correo: '',
       },
       solicitante: {
-        esDistinto: false,
         tipoDoc: '',
         numero: '',
         nombres: '',
@@ -330,7 +329,6 @@ export default function RegistroSolicitudPage() {
           </Card>
         )}
 
-        {/* Paso 2: Datos del Titular */}
         {/* Paso 2: Datos del Titular y del Representante/Apoderado */}
         {paso === 2 && (
           <Card className="border-0 shadow-md bg-white">
@@ -623,7 +621,7 @@ export default function RegistroSolicitudPage() {
             const requisitoITSE = determinarRequisitoITSE(nivelRiesgo)
 
             return (
-              <>
+              <div>
                 <Card
                   className={`border-0 shadow-md border-l-4 ${requisitoITSE.requiereItsePreviaoObl ? 'bg-red-50 border-red-600' : requisitoITSE.requiere === 'ITSE_POSTERIOR' ? 'bg-yellow-50 border-yellow-600' : 'bg-green-50 border-green-600'}`}
                 >
@@ -678,7 +676,7 @@ export default function RegistroSolicitudPage() {
                     </CardContent>
                   </Card>
                 )}
-              </>
+              </div>
             )
           })()
         )}

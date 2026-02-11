@@ -60,7 +60,6 @@ export interface WizardFormData {
       correo: string
     }
     solicitante: {
-      esDistinto: boolean
       tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
       numero: string
       nombres: string
