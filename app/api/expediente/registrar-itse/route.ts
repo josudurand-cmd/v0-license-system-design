@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
     // RB-ITSE-401: Inmutabilidad - una vez registrado no se puede cambiar
     // RB-ITSE-402: Coherencia con riesgo (solo aplica si ALTO o MUY ALTO)
     // ARQ-006: Manejo de ITSE No Conforme
+    // ARQ-007: Solo último resultado (RB-ARQ-701: Registrar nueva inspección reemplaza anterior)
 
     console.log('[v0] Auditoria: RESULTADO_ITSE_REGISTRADO', {
       expedienteId,

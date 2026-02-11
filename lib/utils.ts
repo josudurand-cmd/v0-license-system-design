@@ -360,3 +360,45 @@ export function puedeRegistrarNuevaInspeccion(expediente: {
   // Solo si está OBSERVADO y tiene resultado ITSE no conforme
   return expediente.estado === 'OBSERVADO' && expediente.inspectionTecnica?.resultadoITSE === 'no_conforme'
 }
+
+// ===== ARQ-007: Gestión Simplificada del Resultado ITSE (Solo Último Resultado) =====
+
+/**
+ * Valida coherencia del modelo simplificado ARQ-007
+ * RB-ARQ-700: Solo se mantiene el último resultado ITSE
+ * RB-ARQ-701: Registrar nueva inspección reemplaza anterior
+ * RB-ARQ-702: Solo resultado conforme habilita aprobación
+ * RB-ARQ-703: No se gestionan múltiples inspecciones en demo
+ *
+ * El sistema mantiene SOLO:
+ * - resultado_itse: null | 'conforme' | 'no_conforme'
+ * - fecha_itse: date
+ * - observacion_itse: string
+ *
+ * Sin historial de inspecciones.
+ */
+export function validarCoherenciaARQ007(expediente: {
+  inspectionTecnica?: { resultadoITSE: null | 'conforme' | 'no_conforme' }
+  estado: string
+  requesitoITSE?: { requiereItsePreviaObl?: boolean }
+}): { valido: boolean; motivo?: string } {
+  // Si requiere ITSE previa, debe tener resultado definido para aprobación
+  if (expediente.requesitoITSE?.requiereItsePreviaObl) {
+    if (expediente.estado === 'APROBADO' && !expediente.inspectionTecnica?.resultadoITSE) {
+      return {
+        valido: false,
+        motivo: 'ITSE previa requerida pero sin resultado. Viola RB-ARQ-702.',
+      }
+    }
+
+    if (expediente.estado === 'APROBADO' && expediente.inspectionTecnica?.resultadoITSE === 'no_conforme') {
+      return {
+        valido: false,
+        motivo: 'ITSE no conforme no puede estar APROBADO. Viola RB-ARQ-702.',
+      }
+    }
+  }
+
+  // ARQ-007 coherencia: solo último resultado es mantenido
+  return { valido: true }
+}

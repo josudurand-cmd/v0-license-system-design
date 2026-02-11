@@ -543,6 +543,9 @@ export interface ExpedienteDetalle {
     resultadoITSE: null | 'conforme' | 'no_conforme'
     fechaResultado?: string
     observacionesITSE?: string
+    // ARQ-007: Solo mantiene el último resultado (RB-ARQ-700)
+    // Registrar nueva inspección sobrescribe anterior (RB-ARQ-701)
+    // No se gestionan múltiples inspecciones en el demo
   }
 
   // Sección 5c: Evaluación Técnica Municipal (ARQ-005)
