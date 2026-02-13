@@ -62,6 +62,14 @@ export default function Paso2({ data, onUpdate, tipoPersona, quienPresenta }: Pa
 
   const handleSolicitanteChange = (field: string, value: any) => {
     const nuevosSolicitante = { ...data.solicitante, [field]: value }
+    
+    // Auto-llenar relación basada en quienPresenta (sin mostrar dropdown)
+    if (quienPresenta === 'representante') {
+      nuevosSolicitante.relacion = 'representante'
+    } else if (quienPresenta === 'apoderado') {
+      nuevosSolicitante.relacion = 'apoderado'
+    }
+    
     onUpdate({ ...data, solicitante: nuevosSolicitante })
 
     // Validaciones
@@ -268,24 +276,6 @@ export default function Paso2({ data, onUpdate, tipoPersona, quienPresenta }: Pa
               />
               {erroresSolicitante.correo && <p className="text-xs text-red-600 mt-1">{erroresSolicitante.correo}</p>}
             </div>
-          </div>
-
-          <div>
-            <Label htmlFor="relacion">Relación con el Titular *</Label>
-            <select
-              id="relacion"
-              value={data.solicitante.relacion}
-              onChange={(e) => handleSolicitanteChange('relacion', e.target.value)}
-              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-              disabled
-            >
-              <option value="">{quienPresenta === 'representante' ? 'Representante Legal' : 'Apoderado'}</option>
-              <option value="representante">Representante Legal</option>
-              <option value="apoderado">Apoderado</option>
-            </select>
-            <p className="text-xs text-gray-500 mt-1">
-              Pre-llenado automáticamente según tu selección en el Paso 1.
-            </p>
           </div>
 
           <div className="p-3 bg-yellow-50 border border-yellow-200 rounded">

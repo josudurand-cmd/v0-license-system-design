@@ -216,7 +216,6 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
         if (!datos.paso2.solicitante.nombres) errores.push('Ingresa nombres completos del representante/apoderado')
         if (!datos.paso2.solicitante.celular) errores.push('Ingresa celular del representante/apoderado (9 dígitos)')
         if (!datos.paso2.solicitante.correo) errores.push('Ingresa correo electrónico del representante/apoderado')
-        if (!datos.paso2.solicitante.relacion) errores.push('Selecciona relación con el titular')
       }
       break
 
