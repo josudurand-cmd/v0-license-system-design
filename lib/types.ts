@@ -57,6 +57,7 @@ export interface WizardFormData {
       nombres: string
       telefono: string
       correo: string
+      domicilio: string
     }
     solicitante: {
       tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
@@ -65,6 +66,8 @@ export interface WizardFormData {
       celular: string
       correo: string
       relacion: 'representante' | 'apoderado' | ''
+      numeroPartida?: string
+      asiento?: string
       sustatoAdjunto?: string
     }
   }

@@ -101,7 +101,72 @@ export function validarCelular(celular: string, obligatorio = false): { valido: 
 }
 
 /**
- * Valida correo electrónico
+ * Valida domicilio
+ * Mínimo 5 caracteres, máximo 200 caracteres
+ */
+export function validarDomicilio(domicilio: string): { valido: boolean; error?: string } {
+  if (!domicilio || domicilio.trim().length === 0) {
+    return { valido: false, error: 'Domicilio es obligatorio' }
+  }
+
+  const trimmed = domicilio.trim()
+  if (trimmed.length < 5) {
+    return { valido: false, error: 'Domicilio debe tener al menos 5 caracteres' }
+  }
+
+  if (trimmed.length > 200) {
+    return { valido: false, error: 'Domicilio no puede exceder 200 caracteres' }
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida Número de Partida Electrónica
+ * Alfanumérico, máximo 20 caracteres
+ */
+export function validarNumeroPartida(numeroPartida: string): { valido: boolean; error?: string } {
+  if (!numeroPartida || numeroPartida.trim().length === 0) {
+    return { valido: false, error: 'Número de Partida Electrónica es obligatorio' }
+  }
+
+  const trimmed = numeroPartida.trim()
+  if (trimmed.length > 20) {
+    return { valido: false, error: 'Número de Partida no puede exceder 20 caracteres' }
+  }
+
+  // Validar que sea alfanumérico (letras y números)
+  if (!/^[a-zA-Z0-9]+$/.test(trimmed)) {
+    return { valido: false, error: 'Número de Partida solo puede contener letras y números' }
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida Asiento
+ * Alfanumérico, máximo 20 caracteres
+ */
+export function validarAsiento(asiento: string): { valido: boolean; error?: string } {
+  if (!asiento || asiento.trim().length === 0) {
+    return { valido: false, error: 'Asiento es obligatorio' }
+  }
+
+  const trimmed = asiento.trim()
+  if (trimmed.length > 20) {
+    return { valido: false, error: 'Asiento no puede exceder 20 caracteres' }
+  }
+
+  // Validar que sea alfanumérico (letras y números)
+  if (!/^[a-zA-Z0-9]+$/.test(trimmed)) {
+    return { valido: false, error: 'Asiento solo puede contener letras y números' }
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida celular: solo números, exactamente 9 dígitos
  * Puede ser opcional o requerido según contexto
  */
 export function validarCorreo(correo: string, obligatorio = false): { valido: boolean; error?: string } {
@@ -258,6 +323,7 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
         const tipoPersona = datos.paso2.titular.tipoDoc === 'RUC' ? 'razón social' : 'nombres'
         errores.push(`Ingresa ${tipoPersona} del titular`)
       }
+      if (!datos.paso2.titular.domicilio) errores.push('Ingresa domicilio del titular')
       if (!datos.paso2.titular.correo && !datos.paso2.titular.telefono) {
         errores.push('Ingresa al menos correo o teléfono del titular')
       }
@@ -269,6 +335,12 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
         if (!datos.paso2.solicitante.nombres) errores.push('Ingresa nombres completos del representante/apoderado')
         if (!datos.paso2.solicitante.celular) errores.push('Ingresa celular del representante/apoderado (9 dígitos)')
         if (!datos.paso2.solicitante.correo) errores.push('Ingresa correo electrónico del representante/apoderado')
+        
+        // Si es representante legal y el titular es RUC, validar partida y asiento
+        if (datos.paso1.quienPresenta === 'representante' && datos.paso2.titular.tipoDoc === 'RUC') {
+          if (!datos.paso2.solicitante.numeroPartida) errores.push('Ingresa Número de Partida Electrónica')
+          if (!datos.paso2.solicitante.asiento) errores.push('Ingresa Asiento')
+        }
       }
       break
 

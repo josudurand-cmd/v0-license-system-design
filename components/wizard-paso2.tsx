@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { WizardFormData } from '@/lib/types'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { validarDocumento, validarCelular, validarCorreo, determinaTipoPersona, validarRazonSocial, validarNombresCompletos } from '@/lib/wizard-utils'
+import { validarDocumento, validarCelular, validarCorreo, determinaTipoPersona, validarRazonSocial, validarNombresCompletos, validarDomicilio, validarNumeroPartida, validarAsiento } from '@/lib/wizard-utils'
 
 interface Paso2Props {
   data: WizardFormData['paso2']
