@@ -22,7 +22,6 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
   const [formData, setFormData] = useState<WizardFormData>({
     paso1: {
       tipoProcedimiento: '',
-      tipoPersona: '',
       quienPresenta: '',
     },
     paso2: {

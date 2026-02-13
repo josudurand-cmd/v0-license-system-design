@@ -46,7 +46,6 @@ export interface WizardFormData {
   // Paso 1: Identificación del trámite
   paso1: {
     tipoProcedimiento: 'licencia_funcionamiento' | 'itse' | ''
-    tipoPersona: 'natural' | 'juridica' | ''
     quienPresenta: 'titular' | 'representante' | 'apoderado' | ''
   }
 

@@ -247,7 +247,6 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
   switch (pasoNum) {
     case 1:
       if (!datos.paso1.tipoProcedimiento) errores.push('Selecciona tipo de procedimiento')
-      if (!datos.paso1.tipoPersona) errores.push('Selecciona tipo de persona')
       if (!datos.paso1.quienPresenta) errores.push('Indica quién presenta')
       break
 

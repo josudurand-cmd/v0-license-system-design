@@ -24,7 +24,8 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
   }
 
   // Calcular requisitos dinámicos para preview
-  const requisitos = calcularRequisitos(formData.paso3, data, formData.paso1.tipoPersona)
+  const tipoPersonaDinamico = formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : ''
+  const requisitos = calcularRequisitos(formData.paso3, data, tipoPersonaDinamico)
 
   return (
     <div className="space-y-6">

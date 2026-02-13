@@ -21,7 +21,6 @@ export default function RegistroSolicitudPage() {
   const [formData, setFormData] = useState<WizardFormData>({
     paso1: {
       tipoProcedimiento: '',
-      tipoPersona: '',
       quienPresenta: '',
     },
     paso2: {
@@ -87,7 +86,7 @@ export default function RegistroSolicitudPage() {
 
   const validarPaso = (): boolean => {
     if (paso === 1) {
-      return !!(formData.paso1.tipoProcedimiento && formData.paso1.tipoPersona && formData.paso1.quienPresenta)
+      return !!(formData.paso1.tipoProcedimiento && formData.paso1.quienPresenta)
     }
     if (paso === 2) {
       // Validar datos del titular (siempre obligatorio)
@@ -272,31 +271,6 @@ export default function RegistroSolicitudPage() {
                       />
                       <span className="font-medium text-gray-900">
                         {tipo === 'licencia_funcionamiento' ? 'Licencia de Funcionamiento' : tipo === 'itse' ? 'ITSE' : 'Licencia + ITSE'}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-3">Tipo de persona</label>
-                <div className="space-y-2">
-                  {['natural', 'juridica'].map(tipo => (
-                    <label key={tipo} className="flex items-center gap-3 p-3 border rounded cursor-pointer hover:bg-gray-50">
-                      <input
-                        type="radio"
-                        name="tipoPersona"
-                        value={tipo}
-                        checked={formData.paso1.tipoPersona === (tipo as any)}
-                        onChange={e =>
-                          setFormData(prev => ({
-                            ...prev,
-                            paso1: { ...prev.paso1, tipoPersona: e.target.value as any },
-                          }))
-                        }
-                      />
-                      <span className="font-medium text-gray-900">
-                        {tipo === 'natural' ? 'Persona Natural' : 'Persona Jurídica'}
                       </span>
                     </label>
                   ))}
