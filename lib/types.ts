@@ -63,6 +63,8 @@ export interface WizardFormData {
       tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
       numero: string
       nombres: string
+      celular: string
+      correo: string
       relacion: 'representante' | 'apoderado' | ''
       sustatoAdjunto?: string
     }

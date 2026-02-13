@@ -31,10 +31,13 @@ export function validarDocumento(tipo: string, numero: string): { valido: boolea
 
 /**
  * Valida celular: solo números, exactamente 9 dígitos
+ * Puede ser opcional o requerido según contexto
  */
-export function validarCelular(celular: string): { valido: boolean; error?: string } {
+export function validarCelular(celular: string, obligatorio = false): { valido: boolean; error?: string } {
   if (!celular) {
-    return { valido: true } // es opcional
+    return obligatorio 
+      ? { valido: false, error: 'Celular es obligatorio (9 dígitos)' }
+      : { valido: true }
   }
 
   const soloNumeros = celular.replace(/\D/g, '')
@@ -48,10 +51,13 @@ export function validarCelular(celular: string): { valido: boolean; error?: stri
 
 /**
  * Valida correo electrónico
+ * Puede ser opcional o requerido según contexto
  */
-export function validarCorreo(correo: string): { valido: boolean; error?: string } {
+export function validarCorreo(correo: string, obligatorio = false): { valido: boolean; error?: string } {
   if (!correo) {
-    return { valido: true } // es opcional
+    return obligatorio
+      ? { valido: false, error: 'Correo electrónico es obligatorio' }
+      : { valido: true }
   }
 
   const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -195,16 +201,22 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
       break
 
     case 2:
+      // Validar datos del titular (siempre obligatorios)
       if (!datos.paso2.titular.tipoDoc) errores.push('Selecciona tipo de documento del titular')
-      if (!datos.paso2.titular.numero) errores.push('Ingresa número de documento')
+      if (!datos.paso2.titular.numero) errores.push('Ingresa número de documento del titular')
       if (!datos.paso2.titular.nombres) errores.push('Ingresa nombres del titular')
       if (!datos.paso2.titular.correo && !datos.paso2.titular.telefono) {
-        errores.push('Ingresa al menos correo o teléfono')
+        errores.push('Ingresa al menos correo o teléfono del titular')
       }
-      if (datos.paso2.solicitante.esDistinto) {
-        if (!datos.paso2.solicitante.tipoDoc) errores.push('Selecciona tipo de documento del solicitante')
-        if (!datos.paso2.solicitante.numero) errores.push('Ingresa número de documento del solicitante')
-        if (!datos.paso2.solicitante.nombres) errores.push('Ingresa nombres del solicitante')
+
+      // Validar datos del solicitante si quienPresenta !== 'titular'
+      if (datos.paso1.quienPresenta !== 'titular') {
+        if (!datos.paso2.solicitante.tipoDoc) errores.push('Selecciona tipo de documento del representante/apoderado')
+        if (!datos.paso2.solicitante.numero) errores.push('Ingresa número de documento del representante/apoderado')
+        if (!datos.paso2.solicitante.nombres) errores.push('Ingresa nombres completos del representante/apoderado')
+        if (!datos.paso2.solicitante.celular) errores.push('Ingresa celular del representante/apoderado (9 dígitos)')
+        if (!datos.paso2.solicitante.correo) errores.push('Ingresa correo electrónico del representante/apoderado')
+        if (!datos.paso2.solicitante.relacion) errores.push('Selecciona relación con el titular')
       }
       break
 

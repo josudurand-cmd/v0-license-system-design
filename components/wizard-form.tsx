@@ -34,10 +34,11 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
         correo: '',
       },
       solicitante: {
-        esDistinto: false,
         tipoDoc: '',
         numero: '',
         nombres: '',
+        celular: '',
+        correo: '',
         relacion: '',
       },
     },
