@@ -129,22 +129,22 @@ export default function PortalAdministradoPage() {
         <section className="mb-12">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">¿Qué deseas hacer?</h2>
           <div className="grid md:grid-cols-3 gap-6">
-            {/* Tarjeta 1: Iniciar Trámite */}
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer group">
-              <CardHeader className="pb-4">
+            {/* Tarjeta 1: Iniciar Trámite - PRIMARIO */}
+            <Card className="border-0 shadow-xl hover:shadow-2xl transition-all cursor-pointer group ring-2 ring-green-600 ring-opacity-50">
+              <CardHeader className="pb-4 bg-green-50">
                 <CardTitle className="flex items-center gap-2">
-                  <Plus className="w-6 h-6 text-green-600" />
+                  <Plus className="w-6 h-6 text-green-700" />
                   Iniciar Trámite
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-700 mb-6">
+                <p className="text-gray-700 mb-6 font-medium">
                   Crea una solicitud nueva de Licencia de Funcionamiento
                 </p>
                 <Button
                   onClick={handleInitiarTramite}
                   disabled={loading}
-                  className="w-full bg-green-600 hover:bg-green-700 text-white"
+                  className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 shadow-md"
                 >
                   Iniciar
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -152,9 +152,9 @@ export default function PortalAdministradoPage() {
               </CardContent>
             </Card>
 
-            {/* Tarjeta 2: Consultar Expediente */}
+            {/* Tarjeta 2: Consultar Expediente - SECUNDARIO */}
             <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
+              <CardHeader className="pb-4 bg-blue-50">
                 <CardTitle className="flex items-center gap-2">
                   <Search className="w-6 h-6 text-blue-600" />
                   Consultar Expediente
@@ -175,22 +175,22 @@ export default function PortalAdministradoPage() {
               </CardContent>
             </Card>
 
-            {/* Tarjeta 3: Descargar Documento */}
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              <CardHeader className="pb-4">
+            {/* Tarjeta 3: Descargar Documento - TERCIARIO */}
+            <Card className="border-0 shadow-md hover:shadow-lg transition-all cursor-pointer">
+              <CardHeader className="pb-4 bg-gray-50">
                 <CardTitle className="flex items-center gap-2">
-                  <Download className="w-6 h-6 text-green-600" />
+                  <Download className="w-6 h-6 text-gray-600" />
                   Descargar Documento
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-700 mb-6">
+                <p className="text-gray-600 mb-6">
                   Descarga documento emitido con QR verificable
                 </p>
                 <Button
                   onClick={handleDescargar}
                   disabled={loading}
-                  className="w-full bg-green-600 hover:bg-green-700 text-white"
+                  className="w-full bg-gray-400 hover:bg-gray-500 text-white"
                 >
                   Descargar
                   <ArrowRight className="w-4 h-4 ml-2" />
