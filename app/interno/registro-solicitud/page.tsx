@@ -47,6 +47,10 @@ export default function RegistroSolicitudPage() {
       noPisos: '',
       areTotal: '',
       usoLocal: '',
+      tieneSotano: '',
+      estaDentroGaleria: '',
+      almacenaMateriales: '',
+      utilizaGLP: '',
     },
     paso4: {
       giroActividad: '',
@@ -110,7 +114,13 @@ export default function RegistroSolicitudPage() {
       return titularValido
     }
     if (paso === 3) {
-      return !!(formData.paso3.direccion && formData.paso3.area && formData.paso3.noPisos)
+      return !!(formData.paso3.direccion && 
+                formData.paso3.area && 
+                formData.paso3.noPisos && 
+                formData.paso3.tieneSotano !== '' && 
+                formData.paso3.estaDentroGaleria !== '' && 
+                formData.paso3.almacenaMateriales !== '' && 
+                formData.paso3.utilizaGLP !== '')
     }
     if (paso === 4) {
       return !!formData.paso4.giroActividad
@@ -544,6 +554,127 @@ export default function RegistroSolicitudPage() {
                     onChange={e => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, noPisos: e.target.value as any } }))}
                     placeholder="2"
                   />
+                </div>
+              </div>
+
+              {/* Campos booleanos - Características del establecimiento */}
+              <div className="border-t pt-4 mt-6">
+                <h3 className="text-sm font-semibold text-gray-900 mb-4">Características del Establecimiento</h3>
+
+                {/* ¿Cuenta con sótano? */}
+                <div className="mb-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">¿Cuenta con sótano? *</label>
+                  <div className="flex gap-6">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="tieneSotano"
+                        value="true"
+                        checked={formData.paso3.tieneSotano === true}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, tieneSotano: true } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">Sí</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="tieneSotano"
+                        value="false"
+                        checked={formData.paso3.tieneSotano === false}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, tieneSotano: false } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">No</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* ¿Se encuentra dentro de galería o centro comercial? */}
+                <div className="mb-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">¿Se encuentra dentro de galería o centro comercial? *</label>
+                  <div className="flex gap-6">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="estaDentroGaleria"
+                        value="true"
+                        checked={formData.paso3.estaDentroGaleria === true}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, estaDentroGaleria: true } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">Sí</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="estaDentroGaleria"
+                        value="false"
+                        checked={formData.paso3.estaDentroGaleria === false}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, estaDentroGaleria: false } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">No</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* ¿Almacena materiales inflamables? */}
+                <div className="mb-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">¿Almacena materiales inflamables? *</label>
+                  <div className="flex gap-6">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="almacenaMateriales"
+                        value="true"
+                        checked={formData.paso3.almacenaMateriales === true}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, almacenaMateriales: true } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">Sí</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="almacenaMateriales"
+                        value="false"
+                        checked={formData.paso3.almacenaMateriales === false}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, almacenaMateriales: false } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">No</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* ¿Utiliza balón de gas o sistema GLP? */}
+                <div className="mb-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">¿Utiliza balón de gas o sistema GLP? *</label>
+                  <div className="flex gap-6">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="utilizaGLP"
+                        value="true"
+                        checked={formData.paso3.utilizaGLP === true}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, utilizaGLP: true } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">Sí</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="utilizaGLP"
+                        value="false"
+                        checked={formData.paso3.utilizaGLP === false}
+                        onChange={() => setFormData(prev => ({ ...prev, paso3: { ...prev.paso3, utilizaGLP: false } }))}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">No</span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </CardContent>

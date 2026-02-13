@@ -50,6 +50,10 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
       noPisos: '',
       areTotal: '',
       usoLocal: '',
+      tieneSotano: '',
+      estaDentroGaleria: '',
+      almacenaMateriales: '',
+      utilizaGLP: '',
     },
     paso4: {
       giroActividad: '',

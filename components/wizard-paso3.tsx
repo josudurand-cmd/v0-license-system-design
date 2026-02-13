@@ -103,6 +103,127 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
         </div>
       </div>
 
+      {/* Campos booleanos - Características del establecimiento */}
+      <div className="border-t pt-6">
+        <h3 className="text-lg font-semibold mb-4">Características del Establecimiento</h3>
+        
+        {/* ¿Cuenta con sótano? */}
+        <div className="mb-6">
+          <Label className="text-base font-semibold mb-3 block">¿Cuenta con sótano? *</Label>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="tieneSotano"
+                value="true"
+                checked={data.tieneSotano === true}
+                onChange={() => handleChange('tieneSotano', true)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>Sí</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="tieneSotano"
+                value="false"
+                checked={data.tieneSotano === false}
+                onChange={() => handleChange('tieneSotano', false)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+
+        {/* ¿Se encuentra dentro de galería o centro comercial? */}
+        <div className="mb-6">
+          <Label className="text-base font-semibold mb-3 block">¿Se encuentra dentro de galería o centro comercial? *</Label>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="estaDentroGaleria"
+                value="true"
+                checked={data.estaDentroGaleria === true}
+                onChange={() => handleChange('estaDentroGaleria', true)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>Sí</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="estaDentroGaleria"
+                value="false"
+                checked={data.estaDentroGaleria === false}
+                onChange={() => handleChange('estaDentroGaleria', false)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+
+        {/* ¿Almacena materiales inflamables? */}
+        <div className="mb-6">
+          <Label className="text-base font-semibold mb-3 block">¿Almacena materiales inflamables? *</Label>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="almacenaMateriales"
+                value="true"
+                checked={data.almacenaMateriales === true}
+                onChange={() => handleChange('almacenaMateriales', true)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>Sí</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="almacenaMateriales"
+                value="false"
+                checked={data.almacenaMateriales === false}
+                onChange={() => handleChange('almacenaMateriales', false)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+
+        {/* ¿Utiliza balón de gas o sistema GLP? */}
+        <div className="mb-6">
+          <Label className="text-base font-semibold mb-3 block">¿Utiliza balón de gas o sistema GLP? *</Label>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="utilizaGLP"
+                value="true"
+                checked={data.utilizaGLP === true}
+                onChange={() => handleChange('utilizaGLP', true)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>Sí</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="utilizaGLP"
+                value="false"
+                checked={data.utilizaGLP === false}
+                onChange={() => handleChange('utilizaGLP', false)}
+                className="w-4 h-4 text-green-600"
+              />
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
       <div>
         <Label htmlFor="observaciones">Observaciones Adicionales (máx. 500 caracteres)</Label>
         <textarea

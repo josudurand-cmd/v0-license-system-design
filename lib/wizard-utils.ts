@@ -347,6 +347,10 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
     case 3:
       if (!datos.paso3.direccion) errores.push('Ingresa dirección')
       if (!datos.paso3.area || datos.paso3.area <= 0) errores.push('Ingresa área mayor a 0')
+      if (datos.paso3.tieneSotano === '') errores.push('Indica si cuenta con sótano')
+      if (datos.paso3.estaDentroGaleria === '') errores.push('Indica si se encuentra dentro de galería o centro comercial')
+      if (datos.paso3.almacenaMateriales === '') errores.push('Indica si almacena materiales inflamables')
+      if (datos.paso3.utilizaGLP === '') errores.push('Indica si utiliza balón de gas o sistema GLP')
       break
 
     case 4:
