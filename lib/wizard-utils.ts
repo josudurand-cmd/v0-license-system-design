@@ -45,9 +45,45 @@ export function determinaTipoPersona(tipoDoc: string): 'natural' | 'juridica' | 
 }
 
 /**
- * Valida celular: solo números, exactamente 9 dígitos
- * Puede ser opcional o requerido según contexto
+ * Valida razón social (para RUC)
+ * Debe tener al menos 3 caracteres y puede contener números y caracteres especiales típicos de razones sociales
  */
+export function validarRazonSocial(razonSocial: string): { valido: boolean; error?: string } {
+  if (!razonSocial || razonSocial.trim().length === 0) {
+    return { valido: false, error: 'Razón social es obligatoria' }
+  }
+
+  if (razonSocial.trim().length < 3) {
+    return { valido: false, error: 'Razón social debe tener al menos 3 caracteres' }
+  }
+
+  // Validar que no sea un nombre personal simple (solo letras, máximo 2 palabras)
+  const palabras = razonSocial.trim().split(/\s+/)
+  const soloLetras = /^[a-záéíóúñ\s]+$/i.test(razonSocial)
+
+  if (soloLetras && palabras.length <= 2) {
+    return { valido: false, error: 'Para RUC, ingresa una razón social válida (Ej.: ABC S.A.C., XYZ LTDA., etc.)' }
+  }
+
+  return { valido: true }
+}
+
+/**
+ * Valida nombres completos (para DNI/CE)
+ * Debe contener al menos dos palabras (nombre y apellido)
+ */
+export function validarNombresCompletos(nombres: string): { valido: boolean; error?: string } {
+  if (!nombres || nombres.trim().length === 0) {
+    return { valido: false, error: 'Nombres completos son obligatorios' }
+  }
+
+  const palabras = nombres.trim().split(/\s+/)
+  if (palabras.length < 2) {
+    return { valido: false, error: 'Ingresa nombre y apellido' }
+  }
+
+  return { valido: true }
+}
 export function validarCelular(celular: string, obligatorio = false): { valido: boolean; error?: string } {
   if (!celular) {
     return obligatorio 
@@ -219,7 +255,10 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
       // Validar datos del titular (siempre obligatorios)
       if (!datos.paso2.titular.tipoDoc) errores.push('Selecciona tipo de documento del titular')
       if (!datos.paso2.titular.numero) errores.push('Ingresa número de documento del titular')
-      if (!datos.paso2.titular.nombres) errores.push('Ingresa nombres del titular')
+      if (!datos.paso2.titular.nombres) {
+        const tipoPersona = datos.paso2.titular.tipoDoc === 'RUC' ? 'razón social' : 'nombres'
+        errores.push(`Ingresa ${tipoPersona} del titular`)
+      }
       if (!datos.paso2.titular.correo && !datos.paso2.titular.telefono) {
         errores.push('Ingresa al menos correo o teléfono del titular')
       }

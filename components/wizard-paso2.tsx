@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { WizardFormData } from '@/lib/types'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { validarDocumento, validarCelular, validarCorreo, determinaTipoPersona } from '@/lib/wizard-utils'
+import { validarDocumento, validarCelular, validarCorreo, determinaTipoPersona, validarRazonSocial, validarNombresCompletos } from '@/lib/wizard-utils'
 
 interface Paso2Props {
   data: WizardFormData['paso2']
@@ -37,6 +37,28 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
         setErroresTitular({ ...erroresTitular, numero: validacion.error })
       } else {
         const { numero, ...rest } = erroresTitular
+        setErroresTitular(rest)
+      }
+    }
+
+    if (field === 'nombres') {
+      // Validar según tipo de persona determinado por tipo de documento
+      const tipoPersona = determinaTipoPersona(nuevosDatos.tipoDoc)
+      let validacion
+      
+      if (tipoPersona === 'juridica') {
+        validacion = validarRazonSocial(value)
+      } else if (tipoPersona === 'natural') {
+        validacion = validarNombresCompletos(value)
+      } else {
+        // Si no hay tipo de documento seleccionado, no validar aún
+        validacion = { valido: true }
+      }
+
+      if (!validacion.valido && validacion.error) {
+        setErroresTitular({ ...erroresTitular, nombres: validacion.error })
+      } else {
+        const { nombres, ...rest } = erroresTitular
         setErroresTitular(rest)
       }
     }
@@ -168,8 +190,10 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
             type="text"
             value={data.titular.nombres}
             onChange={(e) => handleTitularChange('nombres', e.target.value)}
-            placeholder={tipoPersonaDinamico === 'juridica' ? 'Ej.: COMERCIAL ABC S.A.C.' : 'Ej.: Juan Pérez García'}
+            placeholder={tipoPersonaDinamico === 'juridica' ? 'Ej.: Comercial XYZ S.A.C.' : 'Ej.: Juan Pérez García'}
+            className={erroresTitular.nombres ? 'border-red-500' : ''}
           />
+          {erroresTitular.nombres && <p className="text-xs text-red-600 mt-1">{erroresTitular.nombres}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-4 mt-4">
