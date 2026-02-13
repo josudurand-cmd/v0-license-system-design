@@ -42,31 +42,6 @@ export default function Paso1({ data, onUpdate }: Paso1Props) {
       </div>
 
       <div>
-        <Label className="text-base font-semibold mb-3 block">Tipo de Persona</Label>
-        <div className="space-y-3">
-          {[
-            { value: 'natural', label: 'Persona Natural (DNI/CE)' },
-            { value: 'juridica', label: 'Persona Jurídica (RUC)' },
-          ].map((opcion) => (
-            <div key={opcion.value} className="flex items-center">
-              <input
-                type="radio"
-                id={`persona-${opcion.value}`}
-                name="tipoPersona"
-                value={opcion.value}
-                checked={data.tipoPersona === opcion.value}
-                onChange={(e) => handleChange('tipoPersona', e.target.value)}
-                className="w-4 h-4 text-green-600 cursor-pointer"
-              />
-              <label htmlFor={`persona-${opcion.value}`} className="ml-3 cursor-pointer">
-                {opcion.label}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
         <Label className="text-base font-semibold mb-3 block">¿Quién presenta la solicitud?</Label>
         <div className="space-y-3">
           {[

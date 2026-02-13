@@ -132,7 +132,7 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
       const requisitos = calcularRequisitos(
         formData.paso3,
         formData.paso4,
-        formData.paso1.tipoPersona
+        formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : ''
       )
 
       // Registrar envío
@@ -233,7 +233,7 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
             {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} />}
             {currentStep === 3 && <Paso3 data={formData.paso3} onUpdate={(data) => handleUpdateForm('paso3', data)} />}
             {currentStep === 4 && <Paso4 data={formData.paso4} onUpdate={(data) => handleUpdateForm('paso4', data)} formData={formData} />}
-            {currentStep === 5 && <Paso5 data={formData.paso5} onUpdate={(data) => handleUpdateForm('paso5', data)} requisitos={calcularRequisitos(formData.paso3, formData.paso4, formData.paso1.tipoPersona)} />}
+            {currentStep === 5 && <Paso5 data={formData.paso5} onUpdate={(data) => handleUpdateForm('paso5', data)} requisitos={calcularRequisitos(formData.paso3, formData.paso4, formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : '')} />}
           </CardContent>
 
           {/* Botones de navegación */}

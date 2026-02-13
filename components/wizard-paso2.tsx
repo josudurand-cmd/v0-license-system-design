@@ -4,18 +4,20 @@ import React, { useState } from 'react'
 import { WizardFormData } from '@/lib/types'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { validarDocumento, validarCelular, validarCorreo } from '@/lib/wizard-utils'
+import { validarDocumento, validarCelular, validarCorreo, determinaTipoPersona } from '@/lib/wizard-utils'
 
 interface Paso2Props {
   data: WizardFormData['paso2']
   onUpdate: (data: WizardFormData['paso2']) => void
-  tipoPersona?: string
   quienPresenta?: string
 }
 
-export default function Paso2({ data, onUpdate, tipoPersona, quienPresenta }: Paso2Props) {
+export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
   const [erroresTitular, setErroresTitular] = useState<Record<string, string>>({})
   const [erroresSolicitante, setErroresSolicitante] = useState<Record<string, string>>({})
+
+  // Determinar tipo de persona automáticamente basado en tipo de documento del titular
+  const tipoPersonaDinamico = determinaTipoPersona(data.titular.tipoDoc)
 
   // Determinar título dinámico del solicitante
   const getTituloDinamico = () => {
@@ -159,14 +161,14 @@ export default function Paso2({ data, onUpdate, tipoPersona, quienPresenta }: Pa
 
         <div className="mt-4">
           <Label htmlFor="nombres">
-            {tipoPersona === 'juridica' ? 'Razón Social' : 'Nombres Completos'} *
+            {tipoPersonaDinamico === 'juridica' ? 'Razón Social' : 'Nombres Completos'} *
           </Label>
           <Input
             id="nombres"
             type="text"
             value={data.titular.nombres}
             onChange={(e) => handleTitularChange('nombres', e.target.value)}
-            placeholder={tipoPersona === 'juridica' ? 'Ej.: COMERCIAL ABC S.A.C.' : 'Ej.: Juan Pérez García'}
+            placeholder={tipoPersonaDinamico === 'juridica' ? 'Ej.: COMERCIAL ABC S.A.C.' : 'Ej.: Juan Pérez García'}
           />
         </div>
 

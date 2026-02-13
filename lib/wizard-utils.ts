@@ -30,6 +30,21 @@ export function validarDocumento(tipo: string, numero: string): { valido: boolea
 }
 
 /**
+ * Determina el tipo de persona (Natural o Jurídica) basado en el tipo de documento
+ * RUC = Persona Jurídica
+ * DNI o CE = Persona Natural
+ */
+export function determinaTipoPersona(tipoDoc: string): 'natural' | 'juridica' | '' {
+  if (tipoDoc === 'RUC') {
+    return 'juridica'
+  }
+  if (tipoDoc === 'DNI' || tipoDoc === 'CE') {
+    return 'natural'
+  }
+  return ''
+}
+
+/**
  * Valida celular: solo números, exactamente 9 dígitos
  * Puede ser opcional o requerido según contexto
  */
