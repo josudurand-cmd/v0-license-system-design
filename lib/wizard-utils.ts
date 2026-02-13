@@ -422,6 +422,9 @@ export function validarArchivo(archivo: File, maxSizeMB: number = 10): { valido:
  * 6. Inflamables: No=0, Sí=3
  * 7. GLP: No=0, Sí=3
  * 
+ * Regla prioritaria:
+ * Si categoria = "industrial_pesada" O inflamables masivos → Muy Alto automático
+ * 
  * Total:
  * 0-6 = Bajo
  * 7-10 = Medio
@@ -435,7 +438,8 @@ export function calcularNivelRiesgo(
   utilizaGLP: boolean | '',
   almacenaMateriales: boolean | '',
   tieneSotano: boolean | '',
-  estaDentroGaleria: boolean | ''
+  estaDentroGaleria: boolean | '',
+  categoriaActividad: string = ''
 ): {
   nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
   itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c'
@@ -455,6 +459,30 @@ export function calcularNivelRiesgo(
   const areaCal = area && typeof area === 'number' ? area : 0
   const aforoCal = aforo && typeof aforo === 'number' ? aforo : 0
   const pisosCal = noPisos && typeof noPisos === 'number' ? noPisos : 1
+  const tieneInflamables = almacenaMateriales === true
+
+  // REGLA PRIORITARIA: Industrial pesada O inflamables masivos → Muy Alto
+  const esIndustrialPesada = categoriaActividad.toLowerCase().includes('industrial') && categoriaActividad.toLowerCase().includes('pesada')
+  const inflamablesMasivos = tieneInflamables && areaCal > 200
+
+  if (esIndustrialPesada || inflamablesMasivos) {
+    // Retornar Muy Alto automático
+    return {
+      nivelRiesgo: 'muy_alto',
+      itseModalidad: 'tipo_c',
+      requiereITSE: true,
+      puntaje: 20, // Puntaje máximo indicativo
+      desglose: {
+        areaPuntaje: 0,
+        aforoPuntaje: 0,
+        pisosPuntaje: 0,
+        sotanoPuntaje: 0,
+        galeriaPuntaje: 0,
+        inflamablesPuntaje: tieneInflamables ? 3 : 0,
+        glpPuntaje: 0,
+      },
+    }
+  }
 
   // Calcular puntaje por Área (1-4)
   let areaPuntaje = 1
@@ -483,7 +511,7 @@ export function calcularNivelRiesgo(
   const galeriaPuntaje = estaDentroGaleria === true ? 1 : 0
 
   // Calcular puntaje por Inflamables (0 o 3)
-  const inflamablesPuntaje = almacenaMateriales === true ? 3 : 0
+  const inflamablesPuntaje = tieneInflamables ? 3 : 0
 
   // Calcular puntaje por GLP (0 o 3)
   const glpPuntaje = utilizaGLP === true ? 3 : 0

@@ -35,7 +35,8 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
     formData.paso3.utilizaGLP,
     formData.paso3.almacenaMateriales,
     formData.paso3.tieneSotano,
-    formData.paso3.estaDentroGaleria
+    formData.paso3.estaDentroGaleria,
+    data.giroActividad // Agregar categoría de actividad
   )
 
   return (

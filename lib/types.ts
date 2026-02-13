@@ -131,6 +131,8 @@ export interface ExpedienteData {
   datos: WizardFormData
   requisitos: RequisitosDinamicos
   nivelRiesgo?: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  nivelRiesgoPreliminar?: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  puntajeTotalRiesgo?: number
   itseModalidad?: 'tipo_a' | 'tipo_b' | 'tipo_c'
   tipoProcedimiento?: 'licencia_funcionamiento' | 'itse'
   fechaPresentacion?: string
