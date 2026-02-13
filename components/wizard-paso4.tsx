@@ -27,15 +27,14 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
   const tipoPersonaDinamico = formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : ''
   const requisitos = calcularRequisitos(formData.paso3, data, tipoPersonaDinamico)
 
-  // Calcular nivel de riesgo automáticamente
+  // Calcular nivel de riesgo automáticamente usando matriz de puntaje
   const riesgoCalculado = calcularNivelRiesgo(
     formData.paso3.area,
     formData.paso3.aforo,
     formData.paso3.noPisos,
-    data.giroActividad,
     formData.paso3.utilizaGLP,
     formData.paso3.almacenaMateriales,
-    data.relacionadoSalud,
+    formData.paso3.tieneSotano,
     formData.paso3.estaDentroGaleria
   )
 
@@ -204,13 +203,55 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
         <div className="p-4 bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-lg">
           <h4 className="font-bold text-purple-900 mb-3 flex items-center gap-2">
             <span className="text-xl">⚙️</span>
-            Evaluación Automática de Riesgo
+            Evaluación Automática de Riesgo (Matriz de Puntaje)
           </h4>
           
-          <div className="space-y-3">
+          <div className="space-y-4">
+            {/* Desglose de puntajes */}
+            <div className="p-3 bg-white rounded border border-purple-200">
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">Desglose de Puntaje</p>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Área ({formData.paso3.area || 0} m²)</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.areaPuntaje} pts</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Aforo ({formData.paso3.aforo || 0} personas)</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.aforoPuntaje} pts</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Número de Pisos ({formData.paso3.noPisos || 1})</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.pisosPuntaje} pts</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Sótano ({formData.paso3.tieneSotano ? 'Sí' : 'No'})</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.sotanoPuntaje} pts</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Galería/Centro Comercial ({formData.paso3.estaDentroGaleria ? 'Sí' : 'No'})</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.galeriaPuntaje} pts</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Materiales Inflamables ({formData.paso3.almacenaMateriales ? 'Sí' : 'No'})</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.inflamablesPuntaje} pts</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">GLP/Balón de Gas ({formData.paso3.utilizaGLP ? 'Sí' : 'No'})</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.glpPuntaje} pts</span>
+                </div>
+                <div className="border-t border-purple-200 pt-2 flex justify-between items-center font-bold">
+                  <span className="text-gray-900">PUNTAJE TOTAL</span>
+                  <span className="text-lg bg-purple-600 text-white px-3 py-1 rounded">{riesgoCalculado.puntaje} pts</span>
+                </div>
+              </div>
+            </div>
+
             {/* Nivel de Riesgo */}
             <div className="p-3 bg-white rounded border border-purple-200">
-              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Nivel de Riesgo</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Rango de Riesgo</p>
+              <div className="text-xs text-gray-600 space-y-1 mb-3">
+                <p>0-6 puntos: BAJO | 7-10 puntos: MEDIO | 11-15 puntos: ALTO | 16+ puntos: MUY ALTO</p>
+              </div>
               <div className="mt-2 flex items-center gap-3">
                 <div className={`px-4 py-2 rounded-full font-bold text-white text-sm ${
                   riesgoCalculado.nivelRiesgo === 'muy_alto' ? 'bg-red-600' :
@@ -218,20 +259,17 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
                   riesgoCalculado.nivelRiesgo === 'medio' ? 'bg-yellow-600' :
                   'bg-green-600'
                 }`}>
-                  {riesgoCalculado.nivelRiesgo === 'muy_alto' && '🔴 MUY ALTO'}
-                  {riesgoCalculado.nivelRiesgo === 'alto' && '🟠 ALTO'}
-                  {riesgoCalculado.nivelRiesgo === 'medio' && '🟡 MEDIO'}
-                  {riesgoCalculado.nivelRiesgo === 'bajo' && '🟢 BAJO'}
+                  {riesgoCalculado.nivelRiesgo === 'muy_alto' && '🔴 MUY ALTO (16+)'}
+                  {riesgoCalculado.nivelRiesgo === 'alto' && '🟠 ALTO (11-15)'}
+                  {riesgoCalculado.nivelRiesgo === 'medio' && '🟡 MEDIO (7-10)'}
+                  {riesgoCalculado.nivelRiesgo === 'bajo' && '🟢 BAJO (0-6)'}
                 </div>
               </div>
-              <p className="text-xs text-gray-600 mt-2">
-                Calculado automáticamente basado en: área, aforo, pisos, actividad, GLP, inflamables, salud, ubicación
-              </p>
             </div>
 
             {/* Modalidad ITSE */}
             <div className="p-3 bg-white rounded border border-purple-200">
-              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Modalidad ITSE</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Modalidad ITSE Requerida</p>
               <div className="mt-2">
                 <span className={`px-3 py-1 rounded text-sm font-semibold ${
                   riesgoCalculado.itseModalidad === 'tipo_c' ? 'bg-red-100 text-red-800' :
@@ -243,30 +281,40 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
               </div>
             </div>
 
-            {/* Requiere ITSE */}
-            {riesgoCalculado.requiereITSE ? (
-              <div className="p-3 bg-yellow-50 rounded border border-yellow-300">
-                <p className="text-sm font-semibold text-yellow-900">
-                  ⚠️ Se requiere INSPECCIÓN TÉCNICA DE SEGURIDAD (ITSE)
-                </p>
-                <p className="text-xs text-yellow-800 mt-1">
-                  Deberás solicitarla ante la Municipalidad previo a obtener la Licencia de Funcionamiento
-                </p>
-              </div>
-            ) : (
-              <div className="p-3 bg-green-50 rounded border border-green-300">
-                <p className="text-sm font-semibold text-green-900">
-                  ✓ No requiere ITSE
-                </p>
-                <p className="text-xs text-green-800 mt-1">
-                  Procede directo a Licencia de Funcionamiento
-                </p>
-              </div>
-            )}
+            {/* Requisitos dinámicos según nivel */}
+            <div className={`p-3 rounded border ${
+              riesgoCalculado.requiereITSE ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300'
+            }`}>
+              <p className={`text-sm font-semibold ${riesgoCalculado.requiereITSE ? 'text-yellow-900' : 'text-green-900'}`}>
+                {riesgoCalculado.requiereITSE ? '⚠️ REQUIERE ITSE' : '✓ NO REQUIERE ITSE'}
+              </p>
+              
+              {riesgoCalculado.requiereITSE ? (
+                <div className="text-xs text-yellow-800 mt-2 space-y-1">
+                  <p><strong>Requisitos automáticos para {riesgoCalculado.nivelRiesgo.toUpperCase()}:</strong></p>
+                  <ul className="list-disc list-inside space-y-1 mt-2">
+                    <li>Plan de seguridad</li>
+                    <li>Plano de ubicación</li>
+                    <li>Plano de distribución</li>
+                    <li>Plano eléctrico</li>
+                    <li>Plano de señalización</li>
+                    <li>Certificados técnicos correspondientes</li>
+                  </ul>
+                </div>
+              ) : (
+                <div className="text-xs text-green-800 mt-2 space-y-1">
+                  <p><strong>Requisitos automáticos para nivel BAJO/MEDIO:</strong></p>
+                  <ul className="list-disc list-inside space-y-1 mt-2">
+                    <li>Certificado sistema puesta a tierra</li>
+                    <li>Certificado operatividad extintores</li>
+                  </ul>
+                </div>
+              )}
+            </div>
           </div>
 
           <p className="text-xs text-purple-800 mt-3 italic">
-            Esta evaluación es automática y se recalcula en tiempo real conforme cambias los datos del establecimiento
+            Esta evaluación se recalcula automáticamente en tiempo real conforme cambias el área, aforo, pisos o características del establecimiento
           </p>
         </div>
       )}

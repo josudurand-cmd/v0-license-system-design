@@ -411,95 +411,122 @@ export function validarArchivo(archivo: File, maxSizeMB: number = 10): { valido:
 }
 
 /**
- * Calcula el nivel de riesgo del establecimiento automáticamente
- * Retorna: { nivelRiesgo, itseModalidad, tipoProcedimiento }
+ * Calcula el nivel de riesgo del establecimiento usando matriz de puntaje
  * 
- * Criterios de evaluación (en orden de prioridad):
- * - MUY ALTO: Salud, educación, industrial + área > 500 o aforo > 500
- * - ALTO: GLP + área > 300, o inflamables + área > 200, o combinaciones críticas
- * - MEDIO: Área 100-500, aforo 200-500, o múltiples pisos + GLP/inflamables
- * - BAJO: Resto de casos (área < 100, aforo < 200)
+ * Matriz de puntaje:
+ * 1. Área: 0-100=1, 101-300=2, 301-800=3, >800=4
+ * 2. Aforo: 1-20=1, 21-100=2, 101-300=3, >300=4
+ * 3. Pisos: 1=1, 2-3=2, 4+=3
+ * 4. Sótano: No=0, Sí=2
+ * 5. Galería: No=0, Sí=1
+ * 6. Inflamables: No=0, Sí=3
+ * 7. GLP: No=0, Sí=3
+ * 
+ * Total:
+ * 0-6 = Bajo
+ * 7-10 = Medio
+ * 11-15 = Alto
+ * 16+ = Muy Alto
  */
 export function calcularNivelRiesgo(
   area: number | '',
   aforo: number | '',
   noPisos: number | '',
-  giroActividad: string,
   utilizaGLP: boolean | '',
   almacenaMateriales: boolean | '',
-  relacionadoSalud: boolean,
+  tieneSotano: boolean | '',
   estaDentroGaleria: boolean | ''
 ): {
   nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
   itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c'
   requiereITSE: boolean
+  puntaje: number
+  desglose: {
+    areaPuntaje: number
+    aforoPuntaje: number
+    pisosPuntaje: number
+    sotanoPuntaje: number
+    galeriaPuntaje: number
+    inflamablesPuntaje: number
+    glpPuntaje: number
+  }
 } {
   // Convertir valores vacíos a 0
   const areaCal = area && typeof area === 'number' ? area : 0
-  const afos = aforo && typeof aforo === 'number' ? aforo : 0
-  const pisos = noPisos && typeof noPisos === 'number' ? noPisos : 1
+  const aforoCal = aforo && typeof aforo === 'number' ? aforo : 0
+  const pisosCal = noPisos && typeof noPisos === 'number' ? noPisos : 1
 
-  // Normalizar valores booleanos
-  const tieneGLP = utilizaGLP === true
-  const tieneInflamables = almacenaMateriales === true
-  const estaSalud = relacionadoSalud === true
-  const enGaleria = estaDentroGaleria === true
+  // Calcular puntaje por Área (1-4)
+  let areaPuntaje = 1
+  if (areaCal > 800) areaPuntaje = 4
+  else if (areaCal > 300) areaPuntaje = 3
+  else if (areaCal > 100) areaPuntaje = 2
+  else areaPuntaje = 1
 
-  // Detectar tipo de actividad (simplificado - en producción esto vendría de un catálogo CIIU)
-  const esEducacion = giroActividad.toLowerCase().includes('educación') || giroActividad.toLowerCase().includes('educacion')
-  const esIndustrial = giroActividad.toLowerCase().includes('industrial') || giroActividad.toLowerCase().includes('manufactur')
-  const esHospitality = giroActividad.toLowerCase().includes('comida') || giroActividad.toLowerCase().includes('restaurante') || giroActividad.toLowerCase().includes('hotel')
+  // Calcular puntaje por Aforo (1-4)
+  let aforoPuntaje = 1
+  if (aforoCal > 300) aforoPuntaje = 4
+  else if (aforoCal > 100) aforoPuntaje = 3
+  else if (aforoCal > 20) aforoPuntaje = 2
+  else aforoPuntaje = 1
 
-  // NIVEL MUY ALTO - Actividades críticas con factores de riesgo
-  if (estaSalud || esEducacion || esIndustrial) {
-    if (areaCal > 500 || afos > 500) {
-      return { nivelRiesgo: 'muy_alto', itseModalidad: 'tipo_c', requiereITSE: true }
-    }
-    if ((tieneGLP || tieneInflamables) && (areaCal > 300 || afos > 300)) {
-      return { nivelRiesgo: 'muy_alto', itseModalidad: 'tipo_c', requiereITSE: true }
-    }
-  }
+  // Calcular puntaje por Pisos (1-3)
+  let pisosPuntaje = 1
+  if (pisosCal >= 4) pisosPuntaje = 3
+  else if (pisosCal >= 2) pisosPuntaje = 2
+  else pisosPuntaje = 1
 
-  // NIVEL ALTO
-  // - GLP + área significativa
-  if (tieneGLP && areaCal > 300) {
-    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
-  }
-  // - Inflamables + área > 200
-  if (tieneInflamables && areaCal > 200) {
-    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
-  }
-  // - Hospitality + aforo alto
-  if (esHospitality && afos > 400) {
-    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
-  }
-  // - Múltiples pisos + riesgos
-  if (pisos > 3 && (tieneGLP || tieneInflamables || estaSalud)) {
-    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
-  }
-  // - En galería + actividades riesgosas
-  if (enGaleria && (tieneGLP || tieneInflamables || areaCal > 200)) {
-    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
-  }
+  // Calcular puntaje por Sótano (0 o 2)
+  const sotanoPuntaje = tieneSotano === true ? 2 : 0
 
-  // NIVEL MEDIO
-  // - Área media (100-500)
-  if (areaCal >= 100 && areaCal <= 500) {
-    if (tieneGLP || tieneInflamables || estaSalud || esEducacion) {
-      return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
-    }
-  }
-  // - Aforo 200-500
-  if (afos >= 200 && afos <= 500) {
-    return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
-  }
-  // - Múltiples pisos
-  if (pisos >= 2 && pisos <= 3) {
-    if (tieneGLP || tieneInflamables) {
-      return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
-    }
+  // Calcular puntaje por Galería (0 o 1)
+  const galeriaPuntaje = estaDentroGaleria === true ? 1 : 0
+
+  // Calcular puntaje por Inflamables (0 o 3)
+  const inflamablesPuntaje = almacenaMateriales === true ? 3 : 0
+
+  // Calcular puntaje por GLP (0 o 3)
+  const glpPuntaje = utilizaGLP === true ? 3 : 0
+
+  // Puntaje total
+  const puntajeTotal = areaPuntaje + aforoPuntaje + pisosPuntaje + sotanoPuntaje + galeriaPuntaje + inflamablesPuntaje + glpPuntaje
+
+  // Determinar nivel y modalidad
+  let nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  let itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c'
+  let requiereITSE: boolean
+
+  if (puntajeTotal >= 16) {
+    nivelRiesgo = 'muy_alto'
+    itseModalidad = 'tipo_c'
+    requiereITSE = true
+  } else if (puntajeTotal >= 11) {
+    nivelRiesgo = 'alto'
+    itseModalidad = 'tipo_b'
+    requiereITSE = true
+  } else if (puntajeTotal >= 7) {
+    nivelRiesgo = 'medio'
+    itseModalidad = 'tipo_a'
+    requiereITSE = true
+  } else {
+    nivelRiesgo = 'bajo'
+    itseModalidad = 'tipo_a'
+    requiereITSE = false
   }
 
-  // NIVEL BAJO - Casos simples
-  return { nivelRiesgo: 'bajo', itseModalidad: 'tipo_a', requiereITSE: false }
+  return {
+    nivelRiesgo,
+    itseModalidad,
+    requiereITSE,
+    puntaje: puntajeTotal,
+    desglose: {
+      areaPuntaje,
+      aforoPuntaje,
+      pisosPuntaje,
+      sotanoPuntaje,
+      galeriaPuntaje,
+      inflamablesPuntaje,
+      glpPuntaje,
+    },
+  }
 }
