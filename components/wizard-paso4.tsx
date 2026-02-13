@@ -29,7 +29,7 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
 
   // Calcular nivel de riesgo automáticamente
   const riesgoCalculado = calcularNivelRiesgo(
-    formData.paso3.areTotal,
+    formData.paso3.area,
     formData.paso3.aforo,
     formData.paso3.noPisos,
     data.giroActividad,

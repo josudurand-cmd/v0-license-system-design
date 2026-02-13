@@ -15,7 +15,7 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
     if (field === 'direccion' && value.length > 0 && value.length < 5) {
       // Mostrar advertencia pero permitir continuar
     }
-    if (field === 'area' || field === 'aforo' || field === 'noPisos' || field === 'areTotal') {
+    if (field === 'area' || field === 'aforo' || field === 'noPisos') {
       const numValue = Number(value)
       if (numValue < 0) return // No permitir negativos
     }
@@ -87,18 +87,6 @@ export default function Paso3({ data, onUpdate }: Paso3Props) {
             onChange={(e) => handleChange('noPisos', e.target.value ? Number(e.target.value) : '')}
             placeholder="1"
             min="1"
-          />
-        </div>
-        <div>
-          <Label htmlFor="areTotal">Área Total (m²)</Label>
-          <Input
-            id="areTotal"
-            type="number"
-            value={data.areTotal}
-            onChange={(e) => handleChange('areTotal', e.target.value ? Number(e.target.value) : '')}
-            placeholder="0"
-            min="0"
-            step="0.1"
           />
         </div>
       </div>

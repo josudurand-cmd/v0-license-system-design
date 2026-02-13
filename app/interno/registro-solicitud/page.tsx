@@ -45,7 +45,6 @@ export default function RegistroSolicitudPage() {
       area: '',
       aforo: '',
       noPisos: '',
-      areTotal: '',
       usoLocal: '',
       tieneSotano: '',
       estaDentroGaleria: '',

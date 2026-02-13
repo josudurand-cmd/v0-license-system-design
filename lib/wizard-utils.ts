@@ -421,7 +421,7 @@ export function validarArchivo(archivo: File, maxSizeMB: number = 10): { valido:
  * - BAJO: Resto de casos (área < 100, aforo < 200)
  */
 export function calcularNivelRiesgo(
-  areTotal: number | '',
+  area: number | '',
   aforo: number | '',
   noPisos: number | '',
   giroActividad: string,
@@ -435,7 +435,7 @@ export function calcularNivelRiesgo(
   requiereITSE: boolean
 } {
   // Convertir valores vacíos a 0
-  const area = areTotal && typeof areTotal === 'number' ? areTotal : 0
+  const areaCal = area && typeof area === 'number' ? area : 0
   const afos = aforo && typeof aforo === 'number' ? aforo : 0
   const pisos = noPisos && typeof noPisos === 'number' ? noPisos : 1
 
@@ -452,21 +452,21 @@ export function calcularNivelRiesgo(
 
   // NIVEL MUY ALTO - Actividades críticas con factores de riesgo
   if (estaSalud || esEducacion || esIndustrial) {
-    if (area > 500 || afos > 500) {
+    if (areaCal > 500 || afos > 500) {
       return { nivelRiesgo: 'muy_alto', itseModalidad: 'tipo_c', requiereITSE: true }
     }
-    if ((tieneGLP || tieneInflamables) && (area > 300 || afos > 300)) {
+    if ((tieneGLP || tieneInflamables) && (areaCal > 300 || afos > 300)) {
       return { nivelRiesgo: 'muy_alto', itseModalidad: 'tipo_c', requiereITSE: true }
     }
   }
 
   // NIVEL ALTO
   // - GLP + área significativa
-  if (tieneGLP && area > 300) {
+  if (tieneGLP && areaCal > 300) {
     return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
   }
   // - Inflamables + área > 200
-  if (tieneInflamables && area > 200) {
+  if (tieneInflamables && areaCal > 200) {
     return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
   }
   // - Hospitality + aforo alto
@@ -478,13 +478,13 @@ export function calcularNivelRiesgo(
     return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
   }
   // - En galería + actividades riesgosas
-  if (enGaleria && (tieneGLP || tieneInflamables || area > 200)) {
+  if (enGaleria && (tieneGLP || tieneInflamables || areaCal > 200)) {
     return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
   }
 
   // NIVEL MEDIO
   // - Área media (100-500)
-  if (area >= 100 && area <= 500) {
+  if (areaCal >= 100 && areaCal <= 500) {
     if (tieneGLP || tieneInflamables || estaSalud || esEducacion) {
       return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
     }

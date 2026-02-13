@@ -56,7 +56,6 @@ export default function ConsultarExpedientePage() {
           datos: {
             paso1: {
               tipoProcedimiento: 'licencia_funcionamiento',
-              tipoPersona: 'natural',
               quienPresenta: 'titular',
             },
             paso2: {
@@ -66,12 +65,14 @@ export default function ConsultarExpedientePage() {
                 nombres: 'Juan Pérez García',
                 telefono: '987654321',
                 correo: 'juan@example.com',
+                domicilio: 'Av. Principal 123, Castilla',
               },
               solicitante: {
-                esDistinto: false,
                 tipoDoc: '',
                 numero: '',
                 nombres: '',
+                celular: '',
+                correo: '',
                 relacion: '',
               },
             },
@@ -81,8 +82,11 @@ export default function ConsultarExpedientePage() {
               area: 50,
               aforo: 30,
               noPisos: 1,
-              areTotal: 50,
               usoLocal: 'Comercio minorista',
+              tieneSotano: false,
+              estaDentroGaleria: false,
+              almacenaMateriales: false,
+              utilizaGLP: false,
             },
             paso4: {
               giroActividad: 'Comercio General',

@@ -79,7 +79,6 @@ export interface WizardFormData {
     area: number | ''
     aforo: number | ''
     noPisos: number | ''
-    areTotal: number | ''
     usoLocal: string
     tieneSotano: boolean | ''
     estaDentroGaleria: boolean | ''
@@ -1265,7 +1264,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
 // Requisitos por nivel de riesgo
 export const REQUIREMENTS_BY_RISK = {
   bajo: [
-    'Solicitud con carácter de Declaración Jurada (RUC, DNI o carnet de extranjería)',
+    'Solicitud con car��cter de Declaración Jurada (RUC, DNI o carnet de extranjería)',
     'Vigencia de Poder de representante legal (Persona Jurídica)',
     'Carta Poder si es representante del titular',
     'Recibo de pago',

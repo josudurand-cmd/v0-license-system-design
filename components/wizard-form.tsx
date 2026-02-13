@@ -48,7 +48,6 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
       area: '',
       aforo: '',
       noPisos: '',
-      areTotal: '',
       usoLocal: '',
       tieneSotano: '',
       estaDentroGaleria: '',
