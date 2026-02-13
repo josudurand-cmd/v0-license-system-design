@@ -31,6 +31,7 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
         nombres: '',
         telefono: '',
         correo: '',
+        domicilio: '',
       },
       solicitante: {
         tipoDoc: '',

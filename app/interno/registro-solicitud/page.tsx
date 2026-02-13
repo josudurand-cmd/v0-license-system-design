@@ -30,6 +30,7 @@ export default function RegistroSolicitudPage() {
         nombres: '',
         telefono: '',
         correo: '',
+        domicilio: '',
       },
       solicitante: {
         tipoDoc: '',
@@ -91,11 +92,12 @@ export default function RegistroSolicitudPage() {
     if (paso === 2) {
       // Validar datos del titular (siempre obligatorio)
       const titularValido =
-        formData.paso2.titular.tipoDoc &&
-        formData.paso2.titular.numero &&
-        formData.paso2.titular.nombres &&
-        formData.paso2.titular.telefono &&
-        formData.paso2.titular.correo
+      formData.paso2.titular.tipoDoc &&
+      formData.paso2.titular.numero &&
+      formData.paso2.titular.nombres &&
+      formData.paso2.titular.domicilio &&
+      formData.paso2.titular.telefono &&
+      formData.paso2.titular.correo
 
       // Si quienPresenta !== 'titular', también se requieren datos del representante/apoderado
       if (formData.paso1.quienPresenta !== 'titular') {
@@ -363,6 +365,21 @@ export default function RegistroSolicitudPage() {
                     }
                     placeholder="Ej: Juan Pérez García"
                   />
+                </div>
+                <div className="mt-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Domicilio del Titular *</label>
+                  <Input
+                    value={formData.paso2.titular.domicilio}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        paso2: { ...prev.paso2, titular: { ...prev.paso2.titular, domicilio: e.target.value } },
+                      }))
+                    }
+                    placeholder="Ej.: Av. Grau 123, Castilla"
+                    maxLength={150}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{formData.paso2.titular.domicilio.length}/150 caracteres</p>
                 </div>
                 <div className="grid grid-cols-2 gap-4 mt-4">
                   <div>

@@ -63,6 +63,16 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
       }
     }
 
+    if (field === 'domicilio') {
+      const validacion = validarDomicilio(value)
+      if (!validacion.valido && validacion.error) {
+        setErroresTitular({ ...erroresTitular, domicilio: validacion.error })
+      } else {
+        const { domicilio, ...rest } = erroresTitular
+        setErroresTitular(rest)
+      }
+    }
+
     if (field === 'telefono') {
       const validacion = validarCelular(value)
       if (!validacion.valido && validacion.error) {
@@ -194,6 +204,21 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
             className={erroresTitular.nombres ? 'border-red-500' : ''}
           />
           {erroresTitular.nombres && <p className="text-xs text-red-600 mt-1">{erroresTitular.nombres}</p>}
+        </div>
+
+        <div className="mt-4">
+          <Label htmlFor="domicilio">Domicilio del Titular *</Label>
+          <Input
+            id="domicilio"
+            type="text"
+            value={data.titular.domicilio}
+            onChange={(e) => handleTitularChange('domicilio', e.target.value)}
+            placeholder="Ej.: Av. Grau 123, Castilla"
+            maxLength={150}
+            className={erroresTitular.domicilio ? 'border-red-500' : ''}
+          />
+          {erroresTitular.domicilio && <p className="text-xs text-red-600 mt-1">{erroresTitular.domicilio}</p>}
+          <p className="text-xs text-gray-500 mt-1">{data.titular.domicilio.length}/150 caracteres</p>
         </div>
 
         <div className="grid grid-cols-2 gap-4 mt-4">
