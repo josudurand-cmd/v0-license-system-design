@@ -53,14 +53,9 @@ export default function DescargaResultado({ resultado, onDescargar, onConsultar 
         <div className="flex gap-4">
           <AlertCircle className="w-6 h-6 text-yellow-600 flex-shrink-0 mt-1" />
           <div className="flex-1">
-            <h3 className="font-semibold text-yellow-900 mb-2">Tu documento aún no está emitido</h3>
+            <h3 className="font-semibold text-yellow-900 mb-2">Documento no disponible</h3>
             <p className="text-sm text-yellow-800 mb-4">
-              Tu expediente {resultado.numeroExpediente} está en estado: <strong>{resultado.estado}</strong>
-            </p>
-            <p className="text-sm text-yellow-700 mb-4">
-              {resultado.estado === 'OBSERVADO'
-                ? 'Está pendiente de subsanación. Por favor, adjunta los documentos solicitados.'
-                : 'Se encuentra en evaluación. Te notificaremos cuando esté listo para descargar.'}
+              Tu expediente se encuentra actualmente en estado: <strong>{resultado.estado}</strong>. El documento estará disponible cuando el trámite sea emitido oficialmente.
             </p>
             <Button onClick={onConsultar} className="bg-yellow-600 hover:bg-yellow-700 text-white">
               Consultar Estado del Expediente
