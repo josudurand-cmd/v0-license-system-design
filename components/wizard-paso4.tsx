@@ -3,7 +3,7 @@
 import { WizardFormData } from '@/lib/types'
 import { BUSINESS_TYPES } from '@/lib/types'
 import { Label } from '@/components/ui/label'
-import { calcularRequisitos } from '@/lib/wizard-utils'
+import { calcularRequisitos, calcularNivelRiesgo } from '@/lib/wizard-utils'
 
 interface Paso4Props {
   data: WizardFormData['paso4']
@@ -26,6 +26,18 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
   // Calcular requisitos dinámicos para preview
   const tipoPersonaDinamico = formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : ''
   const requisitos = calcularRequisitos(formData.paso3, data, tipoPersonaDinamico)
+
+  // Calcular nivel de riesgo automáticamente
+  const riesgoCalculado = calcularNivelRiesgo(
+    formData.paso3.areTotal,
+    formData.paso3.aforo,
+    formData.paso3.noPisos,
+    data.giroActividad,
+    formData.paso3.utilizaGLP,
+    formData.paso3.almacenaMateriales,
+    data.relacionadoSalud,
+    formData.paso3.estaDentroGaleria
+  )
 
   return (
     <div className="space-y-6">
@@ -183,6 +195,78 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
         <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
           <p className="text-sm text-blue-900">
             <strong>Nota:</strong> Para actividades no listadas, completaremos la evaluación de requisitos una vez recibida tu solicitud.
+          </p>
+        </div>
+      )}
+
+      {/* Mostrar nivel de riesgo calculado automáticamente */}
+      {data.giroActividad && (
+        <div className="p-4 bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-lg">
+          <h4 className="font-bold text-purple-900 mb-3 flex items-center gap-2">
+            <span className="text-xl">⚙️</span>
+            Evaluación Automática de Riesgo
+          </h4>
+          
+          <div className="space-y-3">
+            {/* Nivel de Riesgo */}
+            <div className="p-3 bg-white rounded border border-purple-200">
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Nivel de Riesgo</p>
+              <div className="mt-2 flex items-center gap-3">
+                <div className={`px-4 py-2 rounded-full font-bold text-white text-sm ${
+                  riesgoCalculado.nivelRiesgo === 'muy_alto' ? 'bg-red-600' :
+                  riesgoCalculado.nivelRiesgo === 'alto' ? 'bg-orange-600' :
+                  riesgoCalculado.nivelRiesgo === 'medio' ? 'bg-yellow-600' :
+                  'bg-green-600'
+                }`}>
+                  {riesgoCalculado.nivelRiesgo === 'muy_alto' && '🔴 MUY ALTO'}
+                  {riesgoCalculado.nivelRiesgo === 'alto' && '🟠 ALTO'}
+                  {riesgoCalculado.nivelRiesgo === 'medio' && '🟡 MEDIO'}
+                  {riesgoCalculado.nivelRiesgo === 'bajo' && '🟢 BAJO'}
+                </div>
+              </div>
+              <p className="text-xs text-gray-600 mt-2">
+                Calculado automáticamente basado en: área, aforo, pisos, actividad, GLP, inflamables, salud, ubicación
+              </p>
+            </div>
+
+            {/* Modalidad ITSE */}
+            <div className="p-3 bg-white rounded border border-purple-200">
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Modalidad ITSE</p>
+              <div className="mt-2">
+                <span className={`px-3 py-1 rounded text-sm font-semibold ${
+                  riesgoCalculado.itseModalidad === 'tipo_c' ? 'bg-red-100 text-red-800' :
+                  riesgoCalculado.itseModalidad === 'tipo_b' ? 'bg-orange-100 text-orange-800' :
+                  'bg-green-100 text-green-800'
+                }`}>
+                  TIPO {riesgoCalculado.itseModalidad.toUpperCase().replace('_', ' ')}
+                </span>
+              </div>
+            </div>
+
+            {/* Requiere ITSE */}
+            {riesgoCalculado.requiereITSE ? (
+              <div className="p-3 bg-yellow-50 rounded border border-yellow-300">
+                <p className="text-sm font-semibold text-yellow-900">
+                  ⚠️ Se requiere INSPECCIÓN TÉCNICA DE SEGURIDAD (ITSE)
+                </p>
+                <p className="text-xs text-yellow-800 mt-1">
+                  Deberás solicitarla ante la Municipalidad previo a obtener la Licencia de Funcionamiento
+                </p>
+              </div>
+            ) : (
+              <div className="p-3 bg-green-50 rounded border border-green-300">
+                <p className="text-sm font-semibold text-green-900">
+                  ✓ No requiere ITSE
+                </p>
+                <p className="text-xs text-green-800 mt-1">
+                  Procede directo a Licencia de Funcionamiento
+                </p>
+              </div>
+            )}
+          </div>
+
+          <p className="text-xs text-purple-800 mt-3 italic">
+            Esta evaluación es automática y se recalcula en tiempo real conforme cambias los datos del establecimiento
           </p>
         </div>
       )}

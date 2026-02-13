@@ -409,3 +409,97 @@ export function validarArchivo(archivo: File, maxSizeMB: number = 10): { valido:
 
   return { valido: true }
 }
+
+/**
+ * Calcula el nivel de riesgo del establecimiento automáticamente
+ * Retorna: { nivelRiesgo, itseModalidad, tipoProcedimiento }
+ * 
+ * Criterios de evaluación (en orden de prioridad):
+ * - MUY ALTO: Salud, educación, industrial + área > 500 o aforo > 500
+ * - ALTO: GLP + área > 300, o inflamables + área > 200, o combinaciones críticas
+ * - MEDIO: Área 100-500, aforo 200-500, o múltiples pisos + GLP/inflamables
+ * - BAJO: Resto de casos (área < 100, aforo < 200)
+ */
+export function calcularNivelRiesgo(
+  areTotal: number | '',
+  aforo: number | '',
+  noPisos: number | '',
+  giroActividad: string,
+  utilizaGLP: boolean | '',
+  almacenaMateriales: boolean | '',
+  relacionadoSalud: boolean,
+  estaDentroGaleria: boolean | ''
+): {
+  nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c'
+  requiereITSE: boolean
+} {
+  // Convertir valores vacíos a 0
+  const area = areTotal && typeof areTotal === 'number' ? areTotal : 0
+  const afos = aforo && typeof aforo === 'number' ? aforo : 0
+  const pisos = noPisos && typeof noPisos === 'number' ? noPisos : 1
+
+  // Normalizar valores booleanos
+  const tieneGLP = utilizaGLP === true
+  const tieneInflamables = almacenaMateriales === true
+  const estaSalud = relacionadoSalud === true
+  const enGaleria = estaDentroGaleria === true
+
+  // Detectar tipo de actividad (simplificado - en producción esto vendría de un catálogo CIIU)
+  const esEducacion = giroActividad.toLowerCase().includes('educación') || giroActividad.toLowerCase().includes('educacion')
+  const esIndustrial = giroActividad.toLowerCase().includes('industrial') || giroActividad.toLowerCase().includes('manufactur')
+  const esHospitality = giroActividad.toLowerCase().includes('comida') || giroActividad.toLowerCase().includes('restaurante') || giroActividad.toLowerCase().includes('hotel')
+
+  // NIVEL MUY ALTO - Actividades críticas con factores de riesgo
+  if (estaSalud || esEducacion || esIndustrial) {
+    if (area > 500 || afos > 500) {
+      return { nivelRiesgo: 'muy_alto', itseModalidad: 'tipo_c', requiereITSE: true }
+    }
+    if ((tieneGLP || tieneInflamables) && (area > 300 || afos > 300)) {
+      return { nivelRiesgo: 'muy_alto', itseModalidad: 'tipo_c', requiereITSE: true }
+    }
+  }
+
+  // NIVEL ALTO
+  // - GLP + área significativa
+  if (tieneGLP && area > 300) {
+    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
+  }
+  // - Inflamables + área > 200
+  if (tieneInflamables && area > 200) {
+    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
+  }
+  // - Hospitality + aforo alto
+  if (esHospitality && afos > 400) {
+    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
+  }
+  // - Múltiples pisos + riesgos
+  if (pisos > 3 && (tieneGLP || tieneInflamables || estaSalud)) {
+    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
+  }
+  // - En galería + actividades riesgosas
+  if (enGaleria && (tieneGLP || tieneInflamables || area > 200)) {
+    return { nivelRiesgo: 'alto', itseModalidad: 'tipo_b', requiereITSE: true }
+  }
+
+  // NIVEL MEDIO
+  // - Área media (100-500)
+  if (area >= 100 && area <= 500) {
+    if (tieneGLP || tieneInflamables || estaSalud || esEducacion) {
+      return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
+    }
+  }
+  // - Aforo 200-500
+  if (afos >= 200 && afos <= 500) {
+    return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
+  }
+  // - Múltiples pisos
+  if (pisos >= 2 && pisos <= 3) {
+    if (tieneGLP || tieneInflamables) {
+      return { nivelRiesgo: 'medio', itseModalidad: 'tipo_a', requiereITSE: true }
+    }
+  }
+
+  // NIVEL BAJO - Casos simples
+  return { nivelRiesgo: 'bajo', itseModalidad: 'tipo_a', requiereITSE: false }
+}

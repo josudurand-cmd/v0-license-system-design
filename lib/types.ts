@@ -131,6 +131,9 @@ export interface ExpedienteData {
   creadoPorSesionId?: string
   datos: WizardFormData
   requisitos: RequisitosDinamicos
+  nivelRiesgo?: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  itseModalidad?: 'tipo_a' | 'tipo_b' | 'tipo_c'
+  tipoProcedimiento?: 'licencia_funcionamiento' | 'itse'
   fechaPresentacion?: string
   horaPresentacion?: string
   constanciaPresentacionUrl?: string
