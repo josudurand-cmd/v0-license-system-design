@@ -558,3 +558,100 @@ export function calcularNivelRiesgo(
     },
   }
 }
+
+/**
+ * Genera requisitos dinámicos automáticamente basado en el nivel de riesgo
+ * Retorna requisitos específicos según la clasificación de riesgo
+ */
+export function generarRequisitosDinamicos(
+  nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto',
+  itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c',
+  requiereITSE: boolean
+): {
+  generales: string[]
+  especiales: string[]
+  itse: string[]
+  proceduraTupaId: string
+} {
+  const requisitosGenerales: string[] = [
+    'Cédula de identidad vigente del titular',
+    'RUC o DNI según corresponda',
+    'Comprobante de domicilio actual',
+    'Declaración jurada de no antecedentes penales',
+  ]
+
+  const requisitosEspeciales: string[] = []
+  const requisitosITSE: string[] = []
+  let proceduraTupaId = 'LF-001' // Por defecto Licencia de Funcionamiento
+
+  // Agregar requisitos según nivel de riesgo
+  if (nivelRiesgo === 'bajo') {
+    requisitosEspeciales.push(
+      'Certificado de operatividad de extintores',
+      'Certificado de puesta a tierra del sistema eléctrico'
+    )
+  } else if (nivelRiesgo === 'medio') {
+    requisitosEspeciales.push(
+      'Plano de distribución del local (escala 1:100)',
+      'Plano de ubicación de equipos de seguridad',
+      'Certificado de puesta a tierra del sistema eléctrico',
+      'Certificado de operatividad de extintores',
+      'Procedimiento de evacuación básico'
+    )
+  } else if (nivelRiesgo === 'alto') {
+    requisitosEspeciales.push(
+      'Plano de arquitectura (escala 1:100)',
+      'Plano de distribución de cargas eléctricas',
+      'Plano de señalización de seguridad',
+      'Plan de seguridad ocupacional',
+      'Certificado de sistemas de ventilación (si aplica)',
+      'Certificado de puesta a tierra',
+      'Inspección de instalaciones internas'
+    )
+    proceduraTupaId = 'ITSE-002-B'
+  } else if (nivelRiesgo === 'muy_alto') {
+    requisitosEspeciales.push(
+      'Proyecto ejecutivo de arquitectura',
+      'Proyecto de instalaciones eléctricas',
+      'Proyecto de sistemas de seguridad contra incendios',
+      'Plan integral de seguridad ocupacional',
+      'Estudio de impacto ambiental (si aplica)',
+      'Permisos del sector correspondiente',
+      'Certificaciones de especialistas técnicos'
+    )
+    proceduraTupaId = 'ITSE-002-C'
+  }
+
+  // Agregar requisitos ITSE si es obligatorio
+  if (requiereITSE) {
+    if (itseModalidad === 'tipo_a') {
+      requisitosITSE.push(
+        'Inspección técnica de seguridad - Modalidad Tipo A',
+        'Certificado de conformidad según NFPA',
+        'Acta de inspección ITSE'
+      )
+    } else if (itseModalidad === 'tipo_b') {
+      requisitosITSE.push(
+        'Inspección técnica de seguridad - Modalidad Tipo B',
+        'Certificado de conformidad según NFPA',
+        'Informe técnico detallado',
+        'Acta de inspección ITSE con observaciones (si aplica)'
+      )
+    } else if (itseModalidad === 'tipo_c') {
+      requisitosITSE.push(
+        'Inspección técnica de seguridad - Modalidad Tipo C',
+        'Certificado de conformidad según NFPA',
+        'Informe técnico especializado',
+        'Acta de inspección ITSE con verificaciones adicionales',
+        'Cronograma de subsanación de observaciones'
+      )
+    }
+  }
+
+  return {
+    generales: requisitosGenerales,
+    especiales: requisitosEspeciales,
+    itse: requisitosITSE,
+    proceduraTupaId,
+  }
+}

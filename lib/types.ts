@@ -160,7 +160,7 @@ export interface Observacion {
 
 export interface EventoHistorial {
   id: string
-  evento: 'CREADO' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVACION_EMITIDA' | 'SUBSANACION_RECIBIDA' | 'OBSERVACION_SUBSANADA' | 'APROBADO' | 'DOCUMENTO_EMITIDO' | 'DENEGADO' | 'ARCHIVADO'
+  evento: 'CREADO' | 'PRESENTADO' | 'EN_REVISION' | 'OBSERVACION_EMITIDA' | 'SUBSANACION_RECIBIDA' | 'OBSERVACION_SUBSANADA' | 'APROBADO' | 'DOCUMENTO_EMITIDO' | 'DENEGADO' | 'ARCHIVADO' | 'RIESGO_PRELIMINAR_CALCULADO'
   descripcion: string
   etapa: string
   timestamp: string
