@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { WizardFormData } from '@/lib/types'
-import WizardForm from './wizard-form'
+import WizardForm from '@/components/wizard-form'
 
 interface WizardSolicitudProps {
   canal?: 'web' | 'ventanilla'
