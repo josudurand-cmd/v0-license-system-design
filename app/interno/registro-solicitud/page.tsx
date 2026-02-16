@@ -302,22 +302,6 @@ export default function RegistroSolicitudPage() {
     </div>
   )
 }
-      almacenaMateriales: '',
-      utilizaGLP: '',
-    },
-    paso4: {
-      giroActividad: '',
-      actividadesSecundarias: [],
-      relacionadoSalud: false,
-      requiereAutorizacionSectorial: false,
-      otrosFlags: {},
-    },
-    paso5: {
-      documentos: [],
-      declaracionJuradaAceptada: false,
-      declaracionSeguridadAceptada: false, // ARQ-008: Segunda declaración si requiere ITSE
-    },
-  })
 
   useEffect(() => {
     const tokenInterno = sessionStorage.getItem('token_interno')
