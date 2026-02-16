@@ -4,7 +4,8 @@ import React, { useState, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WizardFormData } from '@/lib/types'
-import { validarPaso, calcularRequisitos, generarNumeroExpediente, calcularNivelRiesgo, motorRequisitos } from '@/lib/wizard-utils'
+import { validarPaso, generarNumeroExpediente, calcularNivelRiesgo } from '@/lib/wizard-utils'
+import { generarRequisitos, ExpedienteInput } from '@/lib/services/requisitosEngine'
 import { auditLog } from '@/lib/audit'
 import Paso1 from './wizard-paso1'
 import Paso2 from './wizard-paso2'
@@ -125,49 +126,42 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
       return
     }
 
-    // Validación contra motor de requisitos en tiempo real
-    const requisitosMotor = motorRequisitos({
-      nivelRiesgo: calcularNivelRiesgo(
-        formData.paso3.area,
-        formData.paso3.aforo,
-        formData.paso3.noPisos,
-        formData.paso3.utilizaGLP,
-        formData.paso3.almacenaMateriales,
-        formData.paso3.tieneSotano,
-        formData.paso3.estaDentroGaleria,
-        formData.paso4.giroActividad
-      ).nivelRiesgo,
-      itseModalidad: calcularNivelRiesgo(
-        formData.paso3.area,
-        formData.paso3.aforo,
-        formData.paso3.noPisos,
-        formData.paso3.utilizaGLP,
-        formData.paso3.almacenaMateriales,
-        formData.paso3.tieneSotano,
-        formData.paso3.estaDentroGaleria,
-        formData.paso4.giroActividad
-      ).itseModalidad,
-      requiereITSE: calcularNivelRiesgo(
-        formData.paso3.area,
-        formData.paso3.aforo,
-        formData.paso3.noPisos,
-        formData.paso3.utilizaGLP,
-        formData.paso3.almacenaMateriales,
-        formData.paso3.tieneSotano,
-        formData.paso3.estaDentroGaleria,
-        formData.paso4.giroActividad
-      ).requiereITSE,
-      relacionadoSalud: formData.paso4.relacionadoSalud,
-      autorizacionSectorial: formData.paso4.requiereAutorizacionSectorial,
-      giroActividad: formData.paso4.giroActividad,
-    })
+    // Calcular nivel de riesgo
+    const riesgoCalculado = calcularNivelRiesgo(
+      formData.paso3.area,
+      formData.paso3.aforo,
+      formData.paso3.noPisos,
+      formData.paso3.utilizaGLP,
+      formData.paso3.almacenaMateriales,
+      formData.paso3.tieneSotano,
+      formData.paso3.estaDentroGaleria,
+      formData.paso4.giroActividad
+    )
 
-    const todosDocs = requisitosMotor.length === formData.paso5.documentos.length
+    // Generar requisitos con el motor centralizado
+    const expedienteInput: ExpedienteInput = {
+      tipoTramite: (formData.paso1.tipoProcedimiento as 'licencia_funcionamiento' | 'itse') || 'licencia_funcionamiento',
+      tipoPersona: formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : 'natural',
+      presentaComo: (formData.paso1.quienPresenta as 'titular' | 'representante' | 'apoderado') || 'titular',
+      nivelRiesgo: riesgoCalculado.nivelRiesgo,
+      flagsActividad: {
+        relacionadoSalud: formData.paso4.relacionadoSalud,
+        requiereAutorizacionSectorial: formData.paso4.requiereAutorizacionSectorial,
+      },
+      flagsEstablecimiento: {
+        tieneSotano: formData.paso3.tieneSotano === true,
+        tieneGaleria: formData.paso3.estaDentroGaleria === true,
+      },
+    }
+
+    const requisitosMotor = generarRequisitos(expedienteInput)
+    const requisitosObligatorios = requisitosMotor.filter((r) => r.obligatorio)
+    const todosDocs = requisitosObligatorios.length === formData.paso5.documentos.length
     const declaracionAceptada = formData.paso5.declaracionJuradaAceptada
 
     if (!todosDocs || !declaracionAceptada) {
       setErrors([
-        ...(!todosDocs ? [`Todos los ${requisitosMotor.length} documentos requeridos deben ser adjuntados (tienes ${formData.paso5.documentos.length})`] : []),
+        ...(!todosDocs ? [`Faltan ${requisitosObligatorios.length - formData.paso5.documentos.length} documento(s) obligatorio(s)`] : []),
         ...(!declaracionAceptada ? ['La Declaración Jurada debe ser aceptada'] : []),
       ])
       return
@@ -176,34 +170,21 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
     setLoading(true)
 
     try {
-      // Generar número de expediente
       const numeroExpediente = generarNumeroExpediente()
 
-      // Registrar envío con motor de requisitos
       await auditLog({
         evento: 'REGISTRO_SOLICITUD_ENVIADO',
         descripcion: 'Solicitud presentada exitosamente',
         detalles: {
           numeroExpediente,
-          nivelRiesgo: calcularNivelRiesgo(
-            formData.paso3.area,
-            formData.paso3.aforo,
-            formData.paso3.noPisos,
-            formData.paso3.utilizaGLP,
-            formData.paso3.almacenaMateriales,
-            formData.paso3.tieneSotano,
-            formData.paso3.estaDentroGaleria,
-            formData.paso4.giroActividad
-          ).nivelRiesgo,
+          nivelRiesgo: riesgoCalculado.nivelRiesgo,
           documentosAdjuntados: formData.paso5.documentos.length,
-          requisitosValidados: requisitosMotor.length,
+          requisitosValidados: requisitosObligatorios.length,
         },
       })
 
-      // Limpiar localStorage
       localStorage.removeItem('wizard_draft')
 
-      // Redirigir a confirmación
       if (onComplete) {
         onComplete(numeroExpediente, formData)
       }
@@ -288,10 +269,7 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
             {currentStep === 5 && (
               <Paso5 
                 data={formData.paso5} 
-                onUpdate={(data) => handleUpdateForm('paso5', data)} 
-                requisitos={calcularRequisitos(formData.paso3, formData.paso4, formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : '')}
-                nivelRiesgo={calcularNivelRiesgo(formData.paso3.area, formData.paso3.aforo, formData.paso3.noPisos, formData.paso3.utilizaGLP, formData.paso3.almacenaMateriales, formData.paso3.tieneSotano, formData.paso3.estaDentroGaleria, formData.paso4.giroActividad).nivelRiesgo}
-                requiereITSE={calcularNivelRiesgo(formData.paso3.area, formData.paso3.aforo, formData.paso3.noPisos, formData.paso3.utilizaGLP, formData.paso3.almacenaMateriales, formData.paso3.tieneSotano, formData.paso3.estaDentroGaleria, formData.paso4.giroActividad).requiereITSE}
+                onUpdate={(data) => handleUpdateForm('paso5', data)}
                 formData={formData}
               />
             )}

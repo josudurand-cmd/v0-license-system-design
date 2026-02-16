@@ -346,6 +346,18 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
           <p className="text-xs text-purple-800 mt-3 italic">
             ✓ Esta evaluación se recalcula automáticamente en tiempo real conforme cambias cualquier valor de: Área, Aforo, Pisos, Sótano, Centro Comercial, Inflamables, o GLP
           </p>
+
+          {/* Mensaje legal obligatorio */}
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg flex gap-3">
+            <div className="flex-shrink-0 mt-0.5">
+              <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 5v8a2 2 0 01-2 2h-5l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2h12a2 2 0 012 2zm-11-1a1 1 0 11-2 0 1 1 0 012 0zM8 7a1 1 0 000 2h6a1 1 0 000-2H8zm6 5a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <p className="text-xs text-blue-900 leading-relaxed">
+              <strong>Aviso Legal:</strong> La clasificación preliminar de riesgo que se muestra arriba es sujeta a validación posterior por parte de la autoridad municipal competente, conforme a evaluación técnica oficial. Esta determinación automática es una guía preliminar solamente y no constituye resolución administrativa definitiva.
+            </p>
+          </div>
         </div>
       )}
     </div>

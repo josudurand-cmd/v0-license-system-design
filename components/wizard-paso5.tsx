@@ -2,34 +2,32 @@
 
 import React from "react"
 import { useState } from 'react'
-import { WizardFormData, RequisitosDinamicos, UploadedDocument } from '@/lib/types'
+import { WizardFormData, UploadedDocument } from '@/lib/types'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { validarArchivo, motorRequisitos, calcularNivelRiesgo } from '@/lib/wizard-utils'
+import { validarArchivo, calcularNivelRiesgo } from '@/lib/wizard-utils'
+import { generarRequisitos, Requisito, ExpedienteInput } from '@/lib/services/requisitosEngine'
 import { Upload, CheckCircle, AlertCircle } from 'lucide-react'
 
 interface Paso5Props {
   data: WizardFormData['paso5']
   onUpdate: (data: WizardFormData['paso5']) => void
-  requisitos: RequisitosDinamicos
-  nivelRiesgo?: 'bajo' | 'medio' | 'alto' | 'muy_alto'
-  requiereITSE?: boolean
-  formData?: WizardFormData // Para recalcular requisitos en tiempo real
+  formData?: WizardFormData
 }
 
 export default function Paso5({ 
   data, 
   onUpdate, 
-  requisitos, 
-  nivelRiesgo = 'bajo', 
-  requiereITSE = false,
   formData
 }: Paso5Props) {
   const [uploadError, setUploadError] = useState<string>('')
 
-  // ========== CALCULAR REQUISITOS DINÁMICOS EN TIEMPO REAL USANDO MOTOR ==========
-  const requisitosMotor = formData ? motorRequisitos({
-    nivelRiesgo: calcularNivelRiesgo(
+  // ========== GENERAR REQUISITOS USANDO MOTOR CENTRALIZADO ==========
+  let requisitosMotor: Requisito[] = []
+
+  if (formData) {
+    // Calcular nivel de riesgo
+    const riesgoCalculado = calcularNivelRiesgo(
       formData.paso3.area,
       formData.paso3.aforo,
       formData.paso3.noPisos,
@@ -38,31 +36,27 @@ export default function Paso5({
       formData.paso3.tieneSotano,
       formData.paso3.estaDentroGaleria,
       formData.paso4.giroActividad
-    ).nivelRiesgo,
-    itseModalidad: calcularNivelRiesgo(
-      formData.paso3.area,
-      formData.paso3.aforo,
-      formData.paso3.noPisos,
-      formData.paso3.utilizaGLP,
-      formData.paso3.almacenaMateriales,
-      formData.paso3.tieneSotano,
-      formData.paso3.estaDentroGaleria,
-      formData.paso4.giroActividad
-    ).itseModalidad,
-    requiereITSE: calcularNivelRiesgo(
-      formData.paso3.area,
-      formData.paso3.aforo,
-      formData.paso3.noPisos,
-      formData.paso3.utilizaGLP,
-      formData.paso3.almacenaMateriales,
-      formData.paso3.tieneSotano,
-      formData.paso3.estaDentroGaleria,
-      formData.paso4.giroActividad
-    ).requiereITSE,
-    relacionadoSalud: formData.paso4.relacionadoSalud,
-    autorizacionSectorial: formData.paso4.requiereAutorizacionSectorial,
-    giroActividad: formData.paso4.giroActividad,
-  }) : requisitos.generales
+    )
+
+    // Construir input para el motor
+    const expedienteInput: ExpedienteInput = {
+      tipoTramite: (formData.paso1.tipoProcedimiento as 'licencia_funcionamiento' | 'itse') || 'licencia_funcionamiento',
+      tipoPersona: formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : 'natural',
+      presentaComo: (formData.paso1.quienPresenta as 'titular' | 'representante' | 'apoderado') || 'titular',
+      nivelRiesgo: riesgoCalculado.nivelRiesgo,
+      flagsActividad: {
+        relacionadoSalud: formData.paso4.relacionadoSalud,
+        requiereAutorizacionSectorial: formData.paso4.requiereAutorizacionSectorial,
+      },
+      flagsEstablecimiento: {
+        tieneSotano: formData.paso3.tieneSotano,
+        tieneGaleria: formData.paso3.estaDentroGaleria,
+      },
+    }
+
+    // Generar requisitos
+    requisitosMotor = generarRequisitos(expedienteInput)
+  }
 
   const handleToggleDeclaracion = () => {
     onUpdate({
@@ -71,7 +65,7 @@ export default function Paso5({
     })
   }
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, tipoRequisito: string) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, requisitId: string) => {
     const file = e.target.files?.[0]
     if (!file) return
 
@@ -84,14 +78,14 @@ export default function Paso5({
     }
 
     const newDoc: UploadedDocument = {
-      id: `${tipoRequisito}-${Date.now()}`,
-      tipo: tipoRequisito,
+      id: `${requisitId}-${Date.now()}`,
+      tipo: requisitId,
       nombre: file.name,
       archivo: file,
       estado: 'adjuntado',
     }
 
-    const docIndex = data.documentos.findIndex((d) => d.tipo === tipoRequisito)
+    const docIndex = data.documentos.findIndex((d) => d.tipo === requisitId)
     let updated: UploadedDocument[]
     if (docIndex >= 0) {
       updated = [...data.documentos]
@@ -110,22 +104,25 @@ export default function Paso5({
     })
   }
 
-  // Construir lista dinámica de documentos requeridos usando el MOTOR
+  // Calcular estadísticas
+  const requisitosObligatorios = requisitosMotor.filter((r) => r.obligatorio)
   const documentosAdjuntados = data.documentos.length
-  const documentosPendientes = requisitosMotor.length - documentosAdjuntados
+  const documentosPendientes = requisitosObligatorios.length - documentosAdjuntados
   const todosLosDocumentosCompletos = documentosPendientes === 0
   const declaracionJuradaCompleta = data.declaracionJuradaAceptada
 
-  // Calcular porcentaje de progreso
-  const porcentajeProgreso = requisitosMotor.length > 0 ? Math.round((documentosAdjuntados / requisitosMotor.length) * 100) : 0
+  // Porcentaje de progreso
+  const porcentajeProgreso = requisitosObligatorios.length > 0 
+    ? Math.round((documentosAdjuntados / requisitosObligatorios.length) * 100) 
+    : 0
 
   return (
     <div className="space-y-6">
       {/* Barra de progreso */}
       <div className="space-y-2">
         <div className="flex justify-between items-center">
-          <h3 className="text-lg font-semibold">Documentos Requeridos (Dinámicos)</h3>
-          <span className="text-sm font-bold text-gray-700">{documentosAdjuntados} de {requisitosMotor.length}</span>
+          <h3 className="text-lg font-semibold">Documentos Requeridos (Generados Automáticamente)</h3>
+          <span className="text-sm font-bold text-gray-700">{documentosAdjuntados} de {requisitosObligatorios.length}</span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
           <div
@@ -140,21 +137,47 @@ export default function Paso5({
         <p className="text-xs text-gray-600">{porcentajeProgreso}% completado</p>
       </div>
 
-      {/* Lista dinámica de documentos generados por el MOTOR */}
+      {/* Lista de requisitos del motor */}
       <div className="space-y-2 bg-gray-50 p-4 rounded-lg border border-gray-200">
-        {requisitosMotor.map((req, idx) => {
-          const doc = data.documentos.find((d) => d.tipo === req)
+        {requisitosMotor.map((req) => {
+          const doc = data.documentos.find((d) => d.tipo === req.id)
           const hasFile = !!doc?.archivo
+          const esObligatorio = req.obligatorio
 
           return (
-            <div key={idx} className="flex items-center gap-3 p-2 bg-white rounded border border-gray-200">
+            <div 
+              key={req.id} 
+              className={`flex items-center gap-3 p-2 rounded border ${
+                hasFile 
+                  ? 'bg-white border-green-200' 
+                  : esObligatorio 
+                  ? 'bg-white border-red-200' 
+                  : 'bg-white border-gray-200'
+              }`}
+            >
               {hasFile ? (
                 <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+              ) : esObligatorio ? (
+                <div className="w-5 h-5 rounded-full border-2 border-red-400 flex-shrink-0" />
               ) : (
                 <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex-shrink-0" />
               )}
               
-              <span className="text-sm text-gray-700 flex-1">{req}</span>
+              <div className="flex-1">
+                <p className="text-sm text-gray-700">
+                  {req.nombre}
+                  {esObligatorio && <span className="text-red-500 ml-1">*</span>}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {req.origen === 'general' && 'General'}
+                  {req.origen === 'riesgo' && 'Por nivel de riesgo'}
+                  {req.origen === 'representacion' && 'Por representación'}
+                  {req.origen === 'actividad' && 'Por tipo de actividad'}
+                  {req.origen === 'salud' && 'Por actividad de salud'}
+                  {req.origen === 'sectorial' && 'Por autorización sectorial'}
+                  {req.origen === 'itse' && 'Trámite ITSE'}
+                </p>
+              </div>
 
               {hasFile ? (
                 <div className="flex items-center gap-2">
@@ -174,7 +197,7 @@ export default function Paso5({
                   <span className="text-xs text-gray-500 hover:text-gray-700">subir</span>
                   <input
                     type="file"
-                    onChange={(e) => handleFileUpload(e, req)}
+                    onChange={(e) => handleFileUpload(e, req.id)}
                     className="hidden"
                     accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                   />
@@ -216,16 +239,19 @@ export default function Paso5({
       {/* Mensaje legal obligatorio */}
       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg flex gap-3">
         <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-blue-900">
-          <strong>Aviso Importante:</strong> La clasificación preliminar de riesgo es sujeta a validación municipal conforme a evaluación técnica oficial. Esta determinación automática es una guía preliminar solamente. Los requisitos mostrados se generan dinámicamente según los datos ingresados.
+        <p className="text-xs text-blue-900 leading-relaxed">
+          <strong>Aviso Importante:</strong> Los requisitos exigibles mostrados arriba se generan automáticamente conforme la normativa vigente y los datos ingresados en esta solicitud. Cualquier cambio en los datos del establecimiento generará una nueva lista de requisitos automáticamente.
         </p>
       </div>
 
-      {/* Resumen final limpio */}
+      {/* Resumen final */}
       {todosLosDocumentosCompletos && declaracionJuradaCompleta && (
         <div className="p-4 bg-green-50 border-2 border-green-300 rounded-lg text-center">
           <p className="text-sm font-semibold text-green-900">
-            ✓ Solicitud completa y lista para enviar ({requisitosMotor.length} documentos adjuntados)
+            ✓ Solicitud completa y lista para enviar
+          </p>
+          <p className="text-xs text-green-800 mt-1">
+            Todos los {requisitosObligatorios.length} documentos obligatorios han sido adjuntados
           </p>
         </div>
       )}
@@ -235,7 +261,7 @@ export default function Paso5({
           <p className="text-sm font-semibold text-yellow-900 mb-2">Pendientes para completar:</p>
           <ul className="text-xs text-yellow-800 space-y-1 ml-4">
             {documentosPendientes > 0 && (
-              <li>• {documentosPendientes} documento(s) por adjuntar de {requisitosMotor.length}</li>
+              <li>• {documentosPendientes} documento(s) obligatorio(s) por adjuntar</li>
             )}
             {!declaracionJuradaCompleta && (
               <li>• Aceptar Declaración Jurada</li>
