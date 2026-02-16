@@ -16,9 +16,11 @@ import { ChevronLeft, ChevronRight, Save } from 'lucide-react'
 
 interface WizardFormProps {
   onComplete?: (numeroExpediente: string, formData?: WizardFormData) => void
+  canal?: 'web' | 'ventanilla'
+  usuario?: any
 }
 
-export default function WizardForm({ onComplete }: WizardFormProps) {
+export default function WizardForm({ onComplete, canal = 'web', usuario }: WizardFormProps) {
   const [currentStep, setCurrentStep] = useState(1)
   const [formData, setFormData] = useState<WizardFormData>({
     paso1: {
@@ -65,6 +67,11 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
     paso5: {
       documentos: [],
       declaracionJuradaAceptada: false,
+      declaracionSeguridadAceptada: false,
+    },
+    _metadata: {
+      canalIngreso: canal,
+      usuario: usuario?.usuarioNombre || usuario?.nombres,
     },
   })
 

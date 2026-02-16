@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
-import WizardForm from '@/components/wizard-form'
+import WizardSolicitud from '@/components/licencias/WizardSolicitud'
 import ConfirmacionRegistro from '@/components/confirmacion-registro'
 import { WizardFormData } from '@/lib/types'
 
@@ -60,7 +59,10 @@ export default function NuevaSolicitudPage() {
       </header>
 
       {/* Wizard */}
-      <WizardForm onComplete={handleWizardComplete} />
+      <WizardSolicitud 
+        canal="web" 
+        onComplete={handleWizardComplete} 
+      />
     </main>
   )
 }
