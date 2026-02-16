@@ -465,25 +465,6 @@ export function calcularNivelRiesgo(
   const esIndustrialPesada = categoriaActividad.toLowerCase().includes('industrial') && categoriaActividad.toLowerCase().includes('pesada')
   const inflamablesMasivos = tieneInflamables && areaCal > 200
 
-  if (esIndustrialPesada || inflamablesMasivos) {
-    // Retornar Muy Alto automático
-    return {
-      nivelRiesgo: 'muy_alto',
-      itseModalidad: 'tipo_c',
-      requiereITSE: true,
-      puntaje: 20, // Puntaje máximo indicativo
-      desglose: {
-        areaPuntaje: 0,
-        aforoPuntaje: 0,
-        pisosPuntaje: 0,
-        sotanoPuntaje: 0,
-        galeriaPuntaje: 0,
-        inflamablesPuntaje: tieneInflamables ? 3 : 0,
-        glpPuntaje: 0,
-      },
-    }
-  }
-
   // Calcular puntaje por Área (1-4)
   let areaPuntaje = 1
   if (areaCal > 800) areaPuntaje = 4
@@ -516,15 +497,21 @@ export function calcularNivelRiesgo(
   // Calcular puntaje por GLP (0 o 3)
   const glpPuntaje = utilizaGLP === true ? 3 : 0
 
-  // Puntaje total
+  // Puntaje total = suma real de todos los puntajes
   const puntajeTotal = areaPuntaje + aforoPuntaje + pisosPuntaje + sotanoPuntaje + galeriaPuntaje + inflamablesPuntaje + glpPuntaje
 
-  // Determinar nivel y modalidad
+  // REGLA PRIORITARIA: Si industrial pesada o inflamables masivos, fuerza Muy Alto
+  // pero respetando el cálculo real de puntaje
   let nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
   let itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c'
   let requiereITSE: boolean
 
-  if (puntajeTotal >= 16) {
+  if (esIndustrialPesada || inflamablesMasivos) {
+    // Aplicar regla prioritaria: fuerza a Muy Alto
+    nivelRiesgo = 'muy_alto'
+    itseModalidad = 'tipo_c'
+    requiereITSE = true
+  } else if (puntajeTotal >= 16) {
     nivelRiesgo = 'muy_alto'
     itseModalidad = 'tipo_c'
     requiereITSE = true
