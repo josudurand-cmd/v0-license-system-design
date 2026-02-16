@@ -476,36 +476,6 @@ export function motorRequisitos(datosSolicitud: {
   return [...new Set(requisitos)]
 }
 
-      }
-      break
-
-    case 3:
-      if (!datos.paso3.direccion) errores.push('Ingresa dirección')
-      if (!datos.paso3.area || datos.paso3.area <= 0) errores.push('Ingresa área mayor a 0')
-      if (datos.paso3.tieneSotano === '') errores.push('Indica si cuenta con sótano')
-      if (datos.paso3.estaDentroGaleria === '') errores.push('Indica si se encuentra dentro de galería o centro comercial')
-      if (datos.paso3.almacenaMateriales === '') errores.push('Indica si almacena materiales inflamables')
-      if (datos.paso3.utilizaGLP === '') errores.push('Indica si utiliza balón de gas o sistema GLP')
-      break
-
-    case 4:
-      if (!datos.paso4.giroActividad) errores.push('Selecciona giro/actividad')
-      break
-
-    case 5:
-      if (!datos.paso5.declaracionJuradaAceptada) {
-        errores.push('Debes aceptar la declaración jurada')
-      }
-      // Validar que no falten documentos obligatorios
-      break
-  }
-
-  return {
-    valido: errores.length === 0,
-    errores,
-  }
-}
-
 /**
  * Genera un número de expediente único
  */
