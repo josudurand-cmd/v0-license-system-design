@@ -342,10 +342,27 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
           if (!datos.paso2.solicitante.asiento) errores.push('Ingresa Asiento')
         }
       }
-    }
+      break
+
+    case 3:
+      if (!datos.paso3.direccion) errores.push('Ingresa dirección del establecimiento')
+      if (!datos.paso3.area) errores.push('Ingresa área del establecimiento')
+      if (!datos.paso3.aforo) errores.push('Ingresa aforo')
+      if (!datos.paso3.noPisos) errores.push('Ingresa número de pisos')
+      break
+
+    case 4:
+      if (!datos.paso4.giroActividad) errores.push('Selecciona giro o actividad principal')
+      break
+
+    case 5:
+      if (datos.paso5.documentos.length === 0) errores.push('Adjunta al menos un documento')
+      if (!datos.paso5.declaracionJuradaAceptada) errores.push('Debes aceptar la Declaración Jurada')
+      break
   }
 
   return { valido: errores.length === 0, errores }
+}
 
 /**
  * MOTOR DE REQUISITOS - Encapsula toda la lógica de generación dinámica
@@ -452,7 +469,7 @@ export function motorRequisitos(datosSolicitud: {
 
   if (giroNorm.includes('gasolinera') || giroNorm.includes('combustible')) {
     requisitos.push('Certificado de almacenamiento de combustibles')
-    requisitos.push('Autorización de OSINERGMIN')
+    requisitos.push('Autorizaci��n de OSINERGMIN')
   }
 
   // Retornar array sin duplicados (en caso de solapamientos)
