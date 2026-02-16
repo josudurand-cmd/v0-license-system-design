@@ -340,7 +340,12 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
         if (datos.paso1.quienPresenta === 'representante' && datos.paso2.titular.tipoDoc === 'RUC') {
           if (!datos.paso2.solicitante.numeroPartida) errores.push('Ingresa Número de Partida Electrónica')
           if (!datos.paso2.solicitante.asiento) errores.push('Ingresa Asiento')
-}
+        }
+      }
+    }
+  }
+
+  return { valido: errores.length === 0, errores }
 
 /**
  * MOTOR DE REQUISITOS - Encapsula toda la lógica de generación dinámica
@@ -678,7 +683,7 @@ export function calcularNivelRiesgo(
 }
 
 /**
- * Genera requisitos dinámicos automáticamente basado en el nivel de riesgo
+ * Genera requisitos dinámicos autom��ticamente basado en el nivel de riesgo
  * Retorna requisitos específicos según la clasificación de riesgo
  */
 export function generarRequisitosDinamicos(
