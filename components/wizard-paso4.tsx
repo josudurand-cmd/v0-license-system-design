@@ -36,8 +36,20 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
     formData.paso3.almacenaMateriales,
     formData.paso3.tieneSotano,
     formData.paso3.estaDentroGaleria,
-    data.giroActividad // Agregar categoría de actividad
+    data.giroActividad // Categoría de actividad
   )
+
+  // Validar integridad: puntaje total debe ser suma exacta del desglose
+  const sumaParciales = 
+    riesgoCalculado.desglose.areaPuntaje +
+    riesgoCalculado.desglose.aforoPuntaje +
+    riesgoCalculado.desglose.pisosPuntaje +
+    riesgoCalculado.desglose.sotanoPuntaje +
+    riesgoCalculado.desglose.galeriaPuntaje +
+    riesgoCalculado.desglose.inflamablesPuntaje +
+    riesgoCalculado.desglose.glpPuntaje
+
+  const puntajeCorrectoIntegridad = sumaParciales === riesgoCalculado.puntaje
 
   return (
     <div className="space-y-6">
@@ -242,8 +254,20 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
                 </div>
                 <div className="border-t border-purple-200 pt-2 flex justify-between items-center font-bold">
                   <span className="text-gray-900">PUNTAJE TOTAL</span>
-                  <span className="text-lg bg-purple-600 text-white px-3 py-1 rounded">{riesgoCalculado.puntaje} pts</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg bg-purple-600 text-white px-3 py-1 rounded">{riesgoCalculado.puntaje} pts</span>
+                    {puntajeCorrectoIntegridad ? (
+                      <span className="text-xs text-green-600 font-semibold">✓ Íntegro</span>
+                    ) : (
+                      <span className="text-xs text-red-600 font-semibold">✗ Error</span>
+                    )}
+                  </div>
                 </div>
+                {!puntajeCorrectoIntegridad && (
+                  <div className="text-xs text-red-600 mt-2 p-2 bg-red-50 rounded border border-red-200">
+                    Suma de parciales: {sumaParciales} | Puntaje total: {riesgoCalculado.puntaje}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -315,7 +339,7 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
           </div>
 
           <p className="text-xs text-purple-800 mt-3 italic">
-            Esta evaluación se recalcula automáticamente en tiempo real conforme cambias el área, aforo, pisos o características del establecimiento
+            ✓ Esta evaluación se recalcula automáticamente en tiempo real conforme cambias cualquier valor de: Área, Aforo, Pisos, Sótano, Centro Comercial, Inflamables, o GLP
           </p>
         </div>
       )}
