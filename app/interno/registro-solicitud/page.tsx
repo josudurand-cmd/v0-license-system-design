@@ -16,14 +16,14 @@ export default function RegistroSolicitudPage() {
   const [tiempoCreacion, setTiempoCreacion] = useState<string>('')
 
   useEffect(() => {
-    // Verificar autenticación del usuario interno
-    const token = localStorage.getItem('token_interno')
+    // Verificar autenticación del usuario interno usando sessionStorage (mismo que login)
+    const token = sessionStorage.getItem('token_interno')
     if (!token) {
       router.push('/personal-municipal/login')
       return
     }
 
-    const usuarioJson = localStorage.getItem('usuario_interno')
+    const usuarioJson = sessionStorage.getItem('usuario_interno')
     if (usuarioJson) {
       setUsuario(JSON.parse(usuarioJson))
     }
