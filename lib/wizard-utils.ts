@@ -413,7 +413,7 @@ export function validarArchivo(archivo: File, maxSizeMB: number = 10): { valido:
 /**
  * Calcula el nivel de riesgo del establecimiento usando matriz de puntaje
  * 
- * Matriz de puntaje:
+ * Matriz de puntaje (8 criterios):
  * 1. Área: 0-100=1, 101-300=2, 301-800=3, >800=4
  * 2. Aforo: 1-20=1, 21-100=2, 101-300=3, >300=4
  * 3. Pisos: 1=1, 2-3=2, 4+=3
@@ -421,6 +421,7 @@ export function validarArchivo(archivo: File, maxSizeMB: number = 10): { valido:
  * 5. Galería: No=0, Sí=1
  * 6. Inflamables: No=0, Sí=3
  * 7. GLP: No=0, Sí=3
+ * 8. Giro/Actividad: Clínica=4, Taller=3, Restaurante=2, Gimnasio=2, Comercio=1
  * 
  * Regla prioritaria:
  * Si categoria = "industrial_pesada" O inflamables masivos → Muy Alto automático
@@ -453,6 +454,7 @@ export function calcularNivelRiesgo(
     galeriaPuntaje: number
     inflamablesPuntaje: number
     glpPuntaje: number
+    giroPuntaje: number
   }
 } {
   // Convertir valores vacíos a 0
@@ -464,6 +466,21 @@ export function calcularNivelRiesgo(
   // REGLA PRIORITARIA: Industrial pesada O inflamables masivos → Muy Alto
   const esIndustrialPesada = categoriaActividad.toLowerCase().includes('industrial') && categoriaActividad.toLowerCase().includes('pesada')
   const inflamablesMasivos = tieneInflamables && areaCal > 200
+
+  // Calcular puntaje por Giro/Actividad (1-4)
+  let giroPuntaje = 1
+  const giroNormalizado = categoriaActividad.toLowerCase()
+  if (giroNormalizado.includes('clínica') || giroNormalizado.includes('clinica') || giroNormalizado.includes('médico') || giroNormalizado.includes('medico')) {
+    giroPuntaje = 4
+  } else if (giroNormalizado.includes('taller') || giroNormalizado.includes('industrial')) {
+    giroPuntaje = 3
+  } else if (giroNormalizado.includes('restaurante') || giroNormalizado.includes('cafetería') || giroNormalizado.includes('cafeteria') || giroNormalizado.includes('comida') || giroNormalizado.includes('hotel') || giroNormalizado.includes('hospedaje')) {
+    giroPuntaje = 2
+  } else if (giroNormalizado.includes('gimnasio') || giroNormalizado.includes('fitness')) {
+    giroPuntaje = 2
+  } else {
+    giroPuntaje = 1 // Comercio general y otros
+  }
 
   // Calcular puntaje por Área (1-4)
   let areaPuntaje = 1
@@ -497,8 +514,8 @@ export function calcularNivelRiesgo(
   // Calcular puntaje por GLP (0 o 3)
   const glpPuntaje = utilizaGLP === true ? 3 : 0
 
-  // Puntaje total = suma real de todos los puntajes
-  const puntajeTotal = areaPuntaje + aforoPuntaje + pisosPuntaje + sotanoPuntaje + galeriaPuntaje + inflamablesPuntaje + glpPuntaje
+  // Puntaje total = suma real de todos los puntajes (incluyendo giro)
+  const puntajeTotal = giroPuntaje + areaPuntaje + aforoPuntaje + pisosPuntaje + sotanoPuntaje + galeriaPuntaje + inflamablesPuntaje + glpPuntaje
 
   // REGLA PRIORITARIA: Si industrial pesada o inflamables masivos, fuerza Muy Alto
   // pero respetando el cálculo real de puntaje
@@ -535,6 +552,7 @@ export function calcularNivelRiesgo(
     requiereITSE,
     puntaje: puntajeTotal,
     desglose: {
+      giroPuntaje,
       areaPuntaje,
       aforoPuntaje,
       pisosPuntaje,

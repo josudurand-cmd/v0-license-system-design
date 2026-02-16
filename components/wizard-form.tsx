@@ -4,7 +4,7 @@ import React, { useState, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WizardFormData } from '@/lib/types'
-import { validarPaso, calcularRequisitos, generarNumeroExpediente } from '@/lib/wizard-utils'
+import { validarPaso, calcularRequisitos, generarNumeroExpediente, calcularNivelRiesgo } from '@/lib/wizard-utils'
 import { auditLog } from '@/lib/audit'
 import Paso1 from './wizard-paso1'
 import Paso2 from './wizard-paso2'
@@ -125,18 +125,29 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
       return
     }
 
+    // Validación adicional: todos los documentos están completos y declaración aceptada
+    const requisitos = calcularRequisitos(
+      formData.paso3,
+      formData.paso4,
+      formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : ''
+    )
+    const allRequisitos = [...requisitos.generales, ...requisitos.especiales, ...requisitos.itse]
+    const todosDocs = allRequisitos.length === formData.paso5.documentos.length
+    const declaracionAceptada = formData.paso5.declaracionJuradaAceptada
+
+    if (!todosDocs || !declaracionAceptada) {
+      setErrors([
+        ...(!todosDocs ? ['Todos los documentos requeridos deben ser adjuntados'] : []),
+        ...(!declaracionAceptada ? ['La Declaración Jurada debe ser aceptada'] : []),
+      ])
+      return
+    }
+
     setLoading(true)
 
     try {
       // Generar número de expediente
       const numeroExpediente = generarNumeroExpediente()
-
-      // Calcular requisitos finales
-      const requisitos = calcularRequisitos(
-        formData.paso3,
-        formData.paso4,
-        formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : ''
-      )
 
       // Registrar envío
       await auditLog({
@@ -236,7 +247,15 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
             {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} />}
             {currentStep === 3 && <Paso3 data={formData.paso3} onUpdate={(data) => handleUpdateForm('paso3', data)} />}
             {currentStep === 4 && <Paso4 data={formData.paso4} onUpdate={(data) => handleUpdateForm('paso4', data)} formData={formData} />}
-            {currentStep === 5 && <Paso5 data={formData.paso5} onUpdate={(data) => handleUpdateForm('paso5', data)} requisitos={calcularRequisitos(formData.paso3, formData.paso4, formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : '')} />}
+            {currentStep === 5 && (
+              <Paso5 
+                data={formData.paso5} 
+                onUpdate={(data) => handleUpdateForm('paso5', data)} 
+                requisitos={calcularRequisitos(formData.paso3, formData.paso4, formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : formData.paso2.titular.tipoDoc ? 'natural' : '')}
+                nivelRiesgo={calcularNivelRiesgo(formData.paso3.area, formData.paso3.aforo, formData.paso3.noPisos, formData.paso3.utilizaGLP, formData.paso3.almacenaMateriales, formData.paso3.tieneSotano, formData.paso3.estaDentroGaleria, formData.paso4.giroActividad).nivelRiesgo}
+                requiereITSE={calcularNivelRiesgo(formData.paso3.area, formData.paso3.aforo, formData.paso3.noPisos, formData.paso3.utilizaGLP, formData.paso3.almacenaMateriales, formData.paso3.tieneSotano, formData.paso3.estaDentroGaleria, formData.paso4.giroActividad).requiereITSE}
+              />
+            )}
           </CardContent>
 
           {/* Botones de navegación */}
@@ -274,13 +293,16 @@ export default function WizardForm({ onComplete }: WizardFormProps) {
                   <ChevronRight className="w-4 h-4 ml-2" />
                 </Button>
               ) : (
-                <Button
-                  onClick={handleSubmit}
-                  disabled={loading}
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  {loading ? 'Enviando...' : 'Enviar Solicitud'}
-                </Button>
+                <>
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={loading || !formData.paso5.declaracionJuradaAceptada || formData.paso5.documentos.length === 0}
+                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={!formData.paso5.declaracionJuradaAceptada ? 'Acepta la Declaración Jurada' : formData.paso5.documentos.length === 0 ? 'Adjunta todos los documentos requeridos' : ''}
+                  >
+                    {loading ? 'Enviando...' : 'Enviar Solicitud'}
+                  </Button>
+                </>
               )}
             </div>
           </div>

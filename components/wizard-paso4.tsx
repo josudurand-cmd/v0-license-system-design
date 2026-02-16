@@ -41,6 +41,7 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
 
   // Validar integridad: puntaje total debe ser suma exacta del desglose
   const sumaParciales = 
+    riesgoCalculado.desglose.giroPuntaje +
     riesgoCalculado.desglose.areaPuntaje +
     riesgoCalculado.desglose.aforoPuntaje +
     riesgoCalculado.desglose.pisosPuntaje +
@@ -224,6 +225,10 @@ export default function Paso4({ data, onUpdate, formData }: Paso4Props) {
             <div className="p-3 bg-white rounded border border-purple-200">
               <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">Desglose de Puntaje</p>
               <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Giro/Actividad ({data.giroActividad || 'no seleccionado'})</span>
+                  <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.giroPuntaje} pts</span>
+                </div>
                 <div className="flex justify-between items-center">
                   <span className="text-gray-700">Área ({formData.paso3.area || 0} m²)</span>
                   <span className="font-semibold bg-purple-100 px-2 py-1 rounded">{riesgoCalculado.desglose.areaPuntaje} pts</span>
