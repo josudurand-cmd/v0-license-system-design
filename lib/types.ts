@@ -101,6 +101,13 @@ export interface WizardFormData {
     declaracionJuradaAceptada: boolean
     declaracionSeguridadAceptada: boolean // ARQ-008: Segunda declaración si requiere ITSE
   }
+
+  // Metadatos de tramite (para unified flow admin + ciudadano)
+  _metadata?: {
+    canalIngreso?: 'web' | 'ventanilla'
+    numeroExpediente?: string
+    usuario?: string
+  }
 }
 
 export interface UploadedDocument {
@@ -904,7 +911,7 @@ export interface EvaluacionRequisitoTecnica {
   estadoPrevio: 'ADJUNTADO' | 'SUBSANADO'
   resultadoEvaluacion: 'CONFORME' | 'NO_CONFORME'
   
-  // Observación técnica (solo si NO_CONFORME)
+  // Observación t��cnica (solo si NO_CONFORME)
   motivoNoConforme?: MotivoNoConforme
   detalleMotivo?: string // Si OTRO
   comentarioTecnico?: string
