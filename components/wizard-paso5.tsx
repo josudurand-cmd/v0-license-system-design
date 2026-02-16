@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { WizardFormData, RequisitosDinamicos, UploadedDocument } from '@/lib/types'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { validarArchivo } from '@/lib/wizard-utils'
+import { validarArchivo, motorRequisitos, calcularNivelRiesgo } from '@/lib/wizard-utils'
 import { Upload, CheckCircle, AlertCircle } from 'lucide-react'
 
 interface Paso5Props {
@@ -14,10 +14,55 @@ interface Paso5Props {
   requisitos: RequisitosDinamicos
   nivelRiesgo?: 'bajo' | 'medio' | 'alto' | 'muy_alto'
   requiereITSE?: boolean
+  formData?: WizardFormData // Para recalcular requisitos en tiempo real
 }
 
-export default function Paso5({ data, onUpdate, requisitos, nivelRiesgo = 'bajo', requiereITSE = false }: Paso5Props) {
+export default function Paso5({ 
+  data, 
+  onUpdate, 
+  requisitos, 
+  nivelRiesgo = 'bajo', 
+  requiereITSE = false,
+  formData
+}: Paso5Props) {
   const [uploadError, setUploadError] = useState<string>('')
+
+  // ========== CALCULAR REQUISITOS DINÁMICOS EN TIEMPO REAL USANDO MOTOR ==========
+  const requisitosMotor = formData ? motorRequisitos({
+    nivelRiesgo: calcularNivelRiesgo(
+      formData.paso3.area,
+      formData.paso3.aforo,
+      formData.paso3.noPisos,
+      formData.paso3.utilizaGLP,
+      formData.paso3.almacenaMateriales,
+      formData.paso3.tieneSotano,
+      formData.paso3.estaDentroGaleria,
+      formData.paso4.giroActividad
+    ).nivelRiesgo,
+    itseModalidad: calcularNivelRiesgo(
+      formData.paso3.area,
+      formData.paso3.aforo,
+      formData.paso3.noPisos,
+      formData.paso3.utilizaGLP,
+      formData.paso3.almacenaMateriales,
+      formData.paso3.tieneSotano,
+      formData.paso3.estaDentroGaleria,
+      formData.paso4.giroActividad
+    ).itseModalidad,
+    requiereITSE: calcularNivelRiesgo(
+      formData.paso3.area,
+      formData.paso3.aforo,
+      formData.paso3.noPisos,
+      formData.paso3.utilizaGLP,
+      formData.paso3.almacenaMateriales,
+      formData.paso3.tieneSotano,
+      formData.paso3.estaDentroGaleria,
+      formData.paso4.giroActividad
+    ).requiereITSE,
+    relacionadoSalud: formData.paso4.relacionadoSalud,
+    autorizacionSectorial: formData.paso4.requiereAutorizacionSectorial,
+    giroActividad: formData.paso4.giroActividad,
+  }) : requisitos.generales
 
   const handleToggleDeclaracion = () => {
     onUpdate({
@@ -65,23 +110,22 @@ export default function Paso5({ data, onUpdate, requisitos, nivelRiesgo = 'bajo'
     })
   }
 
-  // Construir lista dinámica de documentos requeridos
-  const allRequisitos = [...requisitos.generales, ...requisitos.especiales, ...requisitos.itse]
+  // Construir lista dinámica de documentos requeridos usando el MOTOR
   const documentosAdjuntados = data.documentos.length
-  const documentosPendientes = allRequisitos.length - documentosAdjuntados
+  const documentosPendientes = requisitosMotor.length - documentosAdjuntados
   const todosLosDocumentosCompletos = documentosPendientes === 0
   const declaracionJuradaCompleta = data.declaracionJuradaAceptada
 
   // Calcular porcentaje de progreso
-  const porcentajeProgreso = allRequisitos.length > 0 ? Math.round((documentosAdjuntados / allRequisitos.length) * 100) : 0
+  const porcentajeProgreso = requisitosMotor.length > 0 ? Math.round((documentosAdjuntados / requisitosMotor.length) * 100) : 0
 
   return (
     <div className="space-y-6">
       {/* Barra de progreso */}
       <div className="space-y-2">
         <div className="flex justify-between items-center">
-          <h3 className="text-lg font-semibold">Documentos Requeridos</h3>
-          <span className="text-sm font-bold text-gray-700">{documentosAdjuntados} de {allRequisitos.length}</span>
+          <h3 className="text-lg font-semibold">Documentos Requeridos (Dinámicos)</h3>
+          <span className="text-sm font-bold text-gray-700">{documentosAdjuntados} de {requisitosMotor.length}</span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
           <div
@@ -96,9 +140,9 @@ export default function Paso5({ data, onUpdate, requisitos, nivelRiesgo = 'bajo'
         <p className="text-xs text-gray-600">{porcentajeProgreso}% completado</p>
       </div>
 
-      {/* Lista dinámica de documentos */}
+      {/* Lista dinámica de documentos generados por el MOTOR */}
       <div className="space-y-2 bg-gray-50 p-4 rounded-lg border border-gray-200">
-        {allRequisitos.map((req, idx) => {
+        {requisitosMotor.map((req, idx) => {
           const doc = data.documentos.find((d) => d.tipo === req)
           const hasFile = !!doc?.archivo
 
@@ -173,7 +217,7 @@ export default function Paso5({ data, onUpdate, requisitos, nivelRiesgo = 'bajo'
       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg flex gap-3">
         <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
         <p className="text-xs text-blue-900">
-          <strong>Aviso Importante:</strong> La clasificación preliminar de riesgo es sujeta a validación municipal conforme a evaluación técnica oficial. Esta determinación automática es una guía preliminar solamente.
+          <strong>Aviso Importante:</strong> La clasificación preliminar de riesgo es sujeta a validación municipal conforme a evaluación técnica oficial. Esta determinación automática es una guía preliminar solamente. Los requisitos mostrados se generan dinámicamente según los datos ingresados.
         </p>
       </div>
 
@@ -181,7 +225,7 @@ export default function Paso5({ data, onUpdate, requisitos, nivelRiesgo = 'bajo'
       {todosLosDocumentosCompletos && declaracionJuradaCompleta && (
         <div className="p-4 bg-green-50 border-2 border-green-300 rounded-lg text-center">
           <p className="text-sm font-semibold text-green-900">
-            ✓ Solicitud completa y lista para enviar
+            ✓ Solicitud completa y lista para enviar ({requisitosMotor.length} documentos adjuntados)
           </p>
         </div>
       )}
@@ -191,7 +235,7 @@ export default function Paso5({ data, onUpdate, requisitos, nivelRiesgo = 'bajo'
           <p className="text-sm font-semibold text-yellow-900 mb-2">Pendientes para completar:</p>
           <ul className="text-xs text-yellow-800 space-y-1 ml-4">
             {documentosPendientes > 0 && (
-              <li>• {documentosPendientes} documento(s) por adjuntar</li>
+              <li>• {documentosPendientes} documento(s) por adjuntar de {requisitosMotor.length}</li>
             )}
             {!declaracionJuradaCompleta && (
               <li>• Aceptar Declaración Jurada</li>

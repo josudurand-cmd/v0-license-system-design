@@ -340,7 +340,120 @@ export function validarPaso(pasoNum: number, datos: WizardFormData): { valido: b
         if (datos.paso1.quienPresenta === 'representante' && datos.paso2.titular.tipoDoc === 'RUC') {
           if (!datos.paso2.solicitante.numeroPartida) errores.push('Ingresa Número de Partida Electrónica')
           if (!datos.paso2.solicitante.asiento) errores.push('Ingresa Asiento')
-        }
+}
+
+/**
+ * MOTOR DE REQUISITOS - Encapsula toda la lógica de generación dinámica
+ * 
+ * Genera lista de requisitos en tiempo real basado en:
+ * - Nivel de riesgo calculado
+ * - Actividad relacionada con salud
+ * - Autorización sectorial
+ * - Modalidad ITSE requerida
+ */
+export function motorRequisitos(datosSolicitud: {
+  nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  itseModalidad: 'tipo_a' | 'tipo_b' | 'tipo_c'
+  requiereITSE: boolean
+  relacionadoSalud?: boolean
+  autorizacionSectorial?: boolean
+  giroActividad?: string
+}): string[] {
+  const requisitos: string[] = []
+
+  // ========== REQUISITOS GENERALES (SIEMPRE) ==========
+  requisitos.push('Solicitud con carácter de Declaración Jurada')
+  requisitos.push('Documento de identidad o RUC')
+  requisitos.push('Recibo de pago correspondiente')
+
+  // ========== REQUISITOS POR NIVEL DE RIESGO ==========
+  if (datosSolicitud.nivelRiesgo === 'bajo') {
+    requisitos.push('Certificado de operatividad de extintores')
+    requisitos.push('Certificado de sistema puesta a tierra')
+  }
+
+  if (datosSolicitud.nivelRiesgo === 'medio') {
+    requisitos.push('Plano de distribución del local (escala 1:100)')
+    requisitos.push('Plano de ubicación de equipos de seguridad')
+    requisitos.push('Certificado de puesta a tierra del sistema eléctrico')
+    requisitos.push('Certificado de operatividad de extintores')
+    requisitos.push('Procedimiento de evacuación básico')
+  }
+
+  if (datosSolicitud.nivelRiesgo === 'alto') {
+    requisitos.push('Plano de arquitectura (escala 1:100)')
+    requisitos.push('Plano de distribución de cargas eléctricas')
+    requisitos.push('Plano de señalización de seguridad')
+    requisitos.push('Plan de seguridad ocupacional')
+    requisitos.push('Certificado de sistemas de ventilación (si aplica)')
+    requisitos.push('Certificado de puesta a tierra')
+    requisitos.push('Inspección de instalaciones internas')
+  }
+
+  if (datosSolicitud.nivelRiesgo === 'muy_alto') {
+    requisitos.push('Proyecto ejecutivo de arquitectura')
+    requisitos.push('Proyecto de instalaciones eléctricas')
+    requisitos.push('Proyecto de sistemas de seguridad contra incendios')
+    requisitos.push('Plan integral de seguridad ocupacional')
+    requisitos.push('Estudio de impacto ambiental (si aplica)')
+    requisitos.push('Permisos del sector correspondiente')
+    requisitos.push('Certificaciones de especialistas técnicos')
+  }
+
+  // ========== REQUISITOS ITSE ==========
+  if (datosSolicitud.requiereITSE) {
+    if (datosSolicitud.itseModalidad === 'tipo_a') {
+      requisitos.push('Inspección técnica de seguridad - Modalidad Tipo A')
+      requisitos.push('Certificado de conformidad según NFPA')
+      requisitos.push('Acta de inspección ITSE')
+    } else if (datosSolicitud.itseModalidad === 'tipo_b') {
+      requisitos.push('Inspección técnica de seguridad - Modalidad Tipo B')
+      requisitos.push('Certificado de conformidad según NFPA')
+      requisitos.push('Informe técnico detallado')
+      requisitos.push('Acta de inspección ITSE con observaciones (si aplica)')
+    } else if (datosSolicitud.itseModalidad === 'tipo_c') {
+      requisitos.push('Inspección técnica de seguridad - Modalidad Tipo C')
+      requisitos.push('Certificado de conformidad según NFPA')
+      requisitos.push('Informe técnico especializado')
+      requisitos.push('Acta de inspección ITSE con verificaciones adicionales')
+      requisitos.push('Cronograma de subsanación de observaciones')
+    }
+  }
+
+  // ========== REQUISITOS ESPECÍFICOS POR ACTIVIDAD ==========
+  if (datosSolicitud.relacionadoSalud) {
+    requisitos.push('Copia de título profesional vigente')
+    requisitos.push('Certificado de registro en Colegio Profesional')
+    requisitos.push('Protocolo de bioseguridad (si aplica)')
+  }
+
+  if (datosSolicitud.autorizacionSectorial) {
+    requisitos.push('Copia de autorización sectorial previa')
+    requisitos.push('Vigencia de autorización verificada')
+  }
+
+  // ========== REQUISITOS ADICIONALES POR GIRO ==========
+  const giroNorm = (datosSolicitud.giroActividad || '').toLowerCase()
+  
+  if (giroNorm.includes('restaurante') || giroNorm.includes('comida') || giroNorm.includes('alimento')) {
+    requisitos.push('Certificado de Manipulación de Alimentos (si es persona natural)')
+    requisitos.push('Licencia sanitaria vigente')
+  }
+
+  if (giroNorm.includes('farmacia') || giroNorm.includes('botica')) {
+    requisitos.push('Licencia de funcionamiento anterior (si la hubiera)')
+    requisitos.push('Autorización de DIGEMID')
+  }
+
+  if (giroNorm.includes('gasolinera') || giroNorm.includes('combustible')) {
+    requisitos.push('Certificado de almacenamiento de combustibles')
+    requisitos.push('Autorización de OSINERGMIN')
+  }
+
+  // Retornar array sin duplicados (en caso de solapamientos)
+  return [...new Set(requisitos)]
+}
+
       }
       break
 
