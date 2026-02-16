@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CheckCircle, Download, ArrowRight, Copy, AlertCircle, Loader2 } from 'lucide-react'
-import { WizardFormData } from '@/lib/types'
+import { WizardFormData, UsuarioInterno } from '@/lib/types'
 
 interface ConfirmacionRegistroProps {
   numeroExpediente: string
   formData?: WizardFormData
   tiempoCreacion?: string
+  canal?: 'web' | 'ventanilla'
+  usuario?: UsuarioInterno
 }
 
 type EstadoConstancia = 'generando' | 'listo' | 'error'
@@ -19,6 +21,8 @@ export default function ConfirmacionRegistro({
   numeroExpediente,
   formData,
   tiempoCreacion = new Date().toLocaleString('es-PE'),
+  canal = 'web',
+  usuario,
 }: ConfirmacionRegistroProps) {
   const router = useRouter()
   const [copiado, setCopiado] = useState(false)
@@ -131,7 +135,7 @@ export default function ConfirmacionRegistro({
 DATOS DEL EXPEDIENTE:
   Número de Expediente: ${numeroExpediente}
   Fecha de Presentación: ${tiempoCreacion}
-  Canal de Ingreso: WEB
+  Canal de Ingreso: ${canal === 'ventanilla' ? 'VENTANILLA' : 'WEB'}
   Estado: PRESENTADO
   Tipo de Trámite: Licencia de Funcionamiento
 
@@ -233,7 +237,7 @@ IMPORTANTE:
               </div>
               <div>
                 <p className="text-xs text-gray-500 uppercase font-semibold">Canal de Ingreso</p>
-                <p className="text-sm text-gray-900 font-medium mt-1">WEB</p>
+                <p className="text-sm text-gray-900 font-medium mt-1">{canal === 'ventanilla' ? 'VENTANILLA' : 'WEB'}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500 uppercase font-semibold">Estado del Expediente</p>
@@ -362,8 +366,12 @@ IMPORTANTE:
 
         {/* Acciones (Botones) */}
         <div className="flex flex-col md:flex-row gap-3 pt-4">
-          <Button onClick={() => router.push('/ciudadano')} variant="outline" className="border-gray-300 text-gray-700 flex-1">
-            Volver al Portal
+          <Button 
+            onClick={() => router.push(canal === 'ventanilla' ? '/interno/dashboard' : '/ciudadano')} 
+            variant="outline" 
+            className="border-gray-300 text-gray-700 flex-1"
+          >
+            Volver al {canal === 'ventanilla' ? 'Dashboard' : 'Portal'}
           </Button>
 
           <Button onClick={handleIrAConsultar} className="bg-blue-600 hover:bg-blue-700 text-white flex-1 flex items-center justify-center gap-2">
