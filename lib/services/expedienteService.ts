@@ -90,11 +90,22 @@ export function crearExpediente(
   requiereITSE: boolean = false,
   requisitosDinamicos: any[] = []
 ): ExpedienteData {
+  // Importar función de cálculo de modalidad ITSE
+  const { calcularModalidadITSE } = require('./itseModalidadService')
+  
+  // Calcular modalidad ITSE automáticamente
+  let itseModalidad = undefined
+  if (requiereITSE) {
+    const resultado = calcularModalidadITSE(datosFormulario)
+    itseModalidad = resultado.modalidad
+  }
+
   return {
     numeroExpediente,
     canalIngreso,
     tipoProcedimiento: datosFormulario.paso1.tipoProcedimiento as 'licencia_funcionamiento' | 'itse' || 'licencia_funcionamiento',
     nivelRiesgo: nivelRiesgo as any,
+    itseModalidad, // ← AGREGADO: Guardar modalidad calculada
     requiereITSE,
     datosCompletos: datosFormulario,
     documentosAdjuntados: [],
@@ -113,7 +124,7 @@ export function crearExpediente(
         usuario: 'sistema',
         tipoUsuario: 'sistema',
         accion: 'crear_expediente',
-        descripcion: `Expediente creado por ${canalIngreso === 'web' ? 'web' : 'ventanilla'}`,
+        descripcion: `Expediente creado por ${canalIngreso === 'web' ? 'web' : 'ventanilla'}${itseModalidad ? ` - Modalidad ITSE: ${itseModalidad}` : ''}`,
       }
     ],
     fechaCreacion: new Date(),
