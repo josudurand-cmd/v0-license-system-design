@@ -9,6 +9,7 @@
  */
 
 import { WizardFormData } from '@/lib/types'
+import { calcularModalidadITSE } from './itseModalidadService'
 
 export type EstadoExpediente = 
   | 'ingresado'
@@ -90,9 +91,6 @@ export function crearExpediente(
   requiereITSE: boolean = false,
   requisitosDinamicos: any[] = []
 ): ExpedienteData {
-  // Importar función de cálculo de modalidad ITSE
-  const { calcularModalidadITSE } = require('./itseModalidadService')
-  
   // Calcular modalidad ITSE automáticamente
   let itseModalidad = undefined
   if (requiereITSE) {
