@@ -24,7 +24,7 @@ export interface ResultadoModalidadITSE {
 
 export interface CambioModalidadITSE {
   modalidadAnterior: ITSEModalidad | null
-  modalidadNueva: ITSEModalida
+  modalidadNueva: ITSEModalidad
   usuario: string
   fecha: string
   razonCambio: string
