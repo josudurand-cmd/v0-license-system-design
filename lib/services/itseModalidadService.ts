@@ -178,21 +178,21 @@ export function calcularModalidadITSE(formData: WizardFormData): ResultadoModali
  * Valida si se puede cambiar manualmente la modalidad
  * 
  * Reglas:
- * - Solo EVALUADOR, SUPERVISOR, ADMIN pueden cambiar
+ * - Solo ADMINISTRADOR puede cambiar
  * - Si cambia, debe registrarse la razón
  * - Se puede bajar a modalidad más baja si se subsanan condiciones
  * - Se puede subir si hay nuevas evidencias de riesgo
  */
 export function validarCambioModalidadITSE(
-  modalidadActual: ITSEModalida | null,
+  modalidadActual: ITSEModalidad | null,
   modalidadNueva: ITSEModalidad,
   rolUsuario: string,
   razonCambio?: string
 ): { valido: boolean; error?: string } {
-  // Validar rol
-  const rolesPermitidos = ['EVALUADOR', 'SUPERVISOR', 'ADMIN', 'administrador', 'evaluador']
+  // Validar rol - Solo ADMINISTRADOR
+  const rolesPermitidos = ['ADMINISTRADOR', 'administrador']
   if (!rolesPermitidos.includes(rolUsuario)) {
-    return { valido: false, error: `Solo ${rolesPermitidos.join(', ')} pueden modificar la modalidad ITSE` }
+    return { valido: false, error: `Solo ADMINISTRADOR puede modificar la modalidad ITSE` }
   }
 
   // Validar razón si hay cambio

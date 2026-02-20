@@ -329,7 +329,7 @@ export interface EventoVerificacionQR {
 
 // ===== AUTENTICACION PERSONAL MUNICIPAL TIPOS =====
 
-export type RoleInterno = 'REGISTRADOR' | 'EVALUADOR' | 'INSPECTOR' | 'ADMINISTRADOR'
+export type RoleInterno = 'REGISTRADOR' | 'ADMINISTRADOR'
 
 export interface UsuarioInterno {
   id: string
@@ -834,7 +834,7 @@ export interface DerivacionExpediente {
 
 export interface EventoDerivacion {
   id: string
-  evento: 'DERIVACION_VISTA' | 'AREA_TECNICA_SELECCIONADA' | 'EVALUADOR_ASIGNADO' | 'EXPEDIENTE_DERIVADO_EVALUACION' | 'EXPEDIENTE_CAMBIO_ESTADO_EN_EVALUACION'
+  evento: 'DERIVACION_VISTA' | 'AREA_TECNICA_SELECCIONADA' | 'EXPEDIENTE_DERIVADO_EVALUACION' | 'EXPEDIENTE_CAMBIO_ESTADO_EN_EVALUACION'
   timestamp: string
   usuarioId: string
   rol: RoleInterno
