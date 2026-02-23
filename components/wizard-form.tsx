@@ -10,8 +10,7 @@ import Paso1 from './wizard-paso1'
 import Paso2 from './wizard-paso2'
 import Paso3 from './wizard-paso3'
 import Paso4 from './wizard-paso4'
-// TEMPORAL: Paso5 deshabilitado por conflicto de compilador - será reconstruido
-// import Paso5 from './wizard-paso5'
+import Paso5 from './wizard-paso5'
 import { ChevronLeft, ChevronRight, Save } from 'lucide-react'
 
 interface WizardFormProps {
@@ -110,7 +109,7 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
       detalles: { paso: currentStep },
     })
 
-    if (currentStep < 4) {
+    if (currentStep < 5) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -281,14 +280,13 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
             {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} modalidad={formData.paso1.tipoProcedimiento} />}
             {currentStep === 3 && <Paso3 data={formData.paso3} onUpdate={(data) => handleUpdateForm('paso3', data)} modalidad={formData.paso1.tipoProcedimiento} />}
             {currentStep === 4 && <Paso4 data={formData.paso4} onUpdate={(data) => handleUpdateForm('paso4', data)} formData={formData} />}
-            {/* TEMPORAL: Paso5 deshabilitado por conflicto de compilador */}
-            {/* {currentStep === 5 && (
+            {currentStep === 5 && (
               <Paso5 
                 data={formData.paso5} 
                 onUpdate={(data) => handleUpdateForm('paso5', data)}
                 formData={formData}
               />
-            )} */}
+            )}
           </CardContent>
 
           {/* Botones de navegación */}
