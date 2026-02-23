@@ -4,10 +4,9 @@ import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { WizardFormData } from '@/lib/types'
 
 interface WizardFormProps {
-  onComplete?: (numeroExpediente: string, formData?: WizardFormData) => void
+  onComplete?: (numeroExpediente: string, formData?: any) => void
   canal?: 'web' | 'ventanilla'
   usuario?: any
 }
@@ -40,14 +39,12 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
   const handleSubmit = () => {
     const numeroExpediente = `EXP-${Date.now()}`
     if (onComplete) {
-      onComplete(numeroExpediente, formData as any)
-    } else {
-      alert(`Solicitud enviada: ${numeroExpediente}`)
+      onComplete(numeroExpediente, formData)
     }
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto p-6">
+    <div className="w-full max-w-4xl mx-auto p-6">
       <Card>
         <CardHeader>
           <CardTitle>Solicitud de Licencia de Funcionamiento - Paso {currentStep} de 5</CardTitle>
@@ -63,7 +60,7 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
                       type="radio"
-                      name="tiposProcedimiento"
+                      name="tipoProcedimiento"
                       value="licencia"
                       checked={formData.paso1.modalidad === 'licencia'}
                       onChange={(e) => handleInputChange('paso1', 'modalidad', e.target.value)}
@@ -74,7 +71,7 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
                       type="radio"
-                      name="tiposProcedimiento"
+                      name="tipoProcedimiento"
                       value="itse"
                       checked={formData.paso1.modalidad === 'itse'}
                       onChange={(e) => handleInputChange('paso1', 'modalidad', e.target.value)}
@@ -109,17 +106,6 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
                       className="w-4 h-4"
                     />
                     <span>Representante Legal</span>
-                  </label>
-                  <label className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="quienPresenta"
-                      value="gestor"
-                      checked={formData.paso1.quienPresenta === 'gestor'}
-                      onChange={(e) => handleInputChange('paso1', 'quienPresenta', e.target.value)}
-                      className="w-4 h-4"
-                    />
-                    <span>Gestor Administrativo</span>
                   </label>
                 </div>
               </div>
@@ -209,9 +195,9 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
               <div className="p-4 bg-blue-50 rounded">
                 <h3 className="font-semibold mb-2">Revisión Final</h3>
                 <div className="text-sm space-y-1">
-                  <p><strong>Modalidad:</strong> {formData.paso1.modalidad}</p>
+                  <p><strong>Tipo:</strong> {formData.paso1.modalidad}</p>
+                  <p><strong>Presentante:</strong> {formData.paso1.quienPresenta}</p>
                   <p><strong>Nombre:</strong> {formData.paso2.nombres}</p>
-                  <p><strong>DNI/RUC:</strong> {formData.paso2.dni}</p>
                   <p><strong>Establecimiento:</strong> {formData.paso3.nombreComercial}</p>
                 </div>
               </div>
