@@ -8,6 +8,8 @@
  * - Nivel de riesgo
  * - Flags de actividad
  * - Flags de establecimiento
+ * 
+ * VERSIÓN: 2.0.1 (Corrección de compilador)
  */
 
 export interface Requisito {
