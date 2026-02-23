@@ -10,14 +10,23 @@ interface Paso2Props {
   data: WizardFormData['paso2']
   onUpdate: (data: WizardFormData['paso2']) => void
   quienPresenta?: string
+  modalidad?: string
 }
 
-export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
+export default function Paso2({ data, onUpdate, quienPresenta, modalidad }: Paso2Props) {
   const [erroresTitular, setErroresTitular] = useState<Record<string, string>>({})
   const [erroresSolicitante, setErroresSolicitante] = useState<Record<string, string>>({})
 
   // Determinar tipo de persona automáticamente basado en tipo de documento del titular
   const tipoPersonaDinamico = determinaTipoPersona(data.titular.tipoDoc)
+  const tipoPersonaSolicitante = determinaTipoPersona(data.solicitante.tipoDoc)
+
+  // Determinar si es persona jurídica (RUC)
+  const esPersonaJuridica = data.titular.tipoDoc === 'RUC'
+  const esPersonaJuridicaSolicitante = data.solicitante.tipoDoc === 'RUC'
+
+  // Determinar qué campos son requeridos según modalidad (Anexo 1)
+  const camposOptimizados = modalidad === 'cese_actividades' || modalidad === 'cambio_denominacion'
 
   // Determinar título dinámico del solicitante
   const getTituloDinamico = () => {
@@ -42,16 +51,14 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
     }
 
     if (field === 'nombres') {
-      // Validar según tipo de persona determinado por tipo de documento
       const tipoPersona = determinaTipoPersona(nuevosDatos.tipoDoc)
       let validacion
-      
+
       if (tipoPersona === 'juridica') {
         validacion = validarRazonSocial(value)
       } else if (tipoPersona === 'natural') {
         validacion = validarNombresCompletos(value)
       } else {
-        // Si no hay tipo de documento seleccionado, no validar aún
         validacion = { valido: true }
       }
 
@@ -96,14 +103,14 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
 
   const handleSolicitanteChange = (field: string, value: any) => {
     const nuevosSolicitante = { ...data.solicitante, [field]: value }
-    
-    // Auto-llenar relación basada en quienPresenta (sin mostrar dropdown)
+
+    // Auto-llenar relación basada en quienPresenta
     if (quienPresenta === 'representante') {
       nuevosSolicitante.relacion = 'representante'
     } else if (quienPresenta === 'apoderado') {
       nuevosSolicitante.relacion = 'apoderado'
     }
-    
+
     onUpdate({ ...data, solicitante: nuevosSolicitante })
 
     // Validaciones
@@ -118,7 +125,7 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
     }
 
     if (field === 'celular') {
-      const validacion = validarCelular(value, true) // obligatorio para solicitante
+      const validacion = validarCelular(value, true)
       if (!validacion.valido && validacion.error) {
         setErroresSolicitante({ ...erroresSolicitante, celular: validacion.error })
       } else {
@@ -128,11 +135,32 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
     }
 
     if (field === 'correo') {
-      const validacion = validarCorreo(value, true) // obligatorio para solicitante
+      const validacion = validarCorreo(value, true)
       if (!validacion.valido && validacion.error) {
         setErroresSolicitante({ ...erroresSolicitante, correo: validacion.error })
       } else {
         const { correo, ...rest } = erroresSolicitante
+        setErroresSolicitante(rest)
+      }
+    }
+
+    // Validación SUNARP (solo para personas jurídicas representantes)
+    if (field === 'numeroPartida') {
+      const validacion = validarNumeroPartida(value)
+      if (!validacion.valido && validacion.error) {
+        setErroresSolicitante({ ...erroresSolicitante, numeroPartida: validacion.error })
+      } else {
+        const { numeroPartida, ...rest } = erroresSolicitante
+        setErroresSolicitante(rest)
+      }
+    }
+
+    if (field === 'asiento') {
+      const validacion = validarAsiento(value)
+      if (!validacion.valido && validacion.error) {
+        setErroresSolicitante({ ...erroresSolicitante, asiento: validacion.error })
+      } else {
+        const { asiento, ...rest } = erroresSolicitante
         setErroresSolicitante(rest)
       }
     }
@@ -158,9 +186,20 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
 
   return (
     <div className="space-y-8">
+      {/* INFORMACIÓN SEGÚN MODALIDAD */}
+      {camposOptimizados && (
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+          <p className="text-sm text-green-900">
+            <strong>ℹ Modalidad optimizada:</strong> Para "{modalidad === 'cese_actividades' ? 'Cese de Actividades' : 'Cambio de Denominación'}" solo requiere datos esenciales del titular.
+          </p>
+        </div>
+      )}
+
       {/* SECCIÓN 1: Datos del Titular */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">Datos del Titular</h3>
+        <h3 className="text-lg font-semibold mb-4">Datos del Titular / Propietario</h3>
+        <p className="text-sm text-gray-600 mb-4">Información de quien es propietario del establecimiento (Anexo 1, Sección II)</p>
+
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label htmlFor="tipoDoc">Tipo de Documento *</Label>
@@ -171,9 +210,9 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
               className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
             >
               <option value="">Seleccionar...</option>
-              <option value="DNI">DNI (8 dígitos)</option>
-              <option value="CE">Carnet de Extranjería</option>
-              <option value="RUC">RUC (11 dígitos)</option>
+              <option value="DNI">DNI (8 dígitos) - Persona Natural</option>
+              <option value="CE">Carnet de Extranjería (CE) - Persona Natural</option>
+              <option value="RUC">RUC (11 dígitos) - Persona Jurídica</option>
             </select>
           </div>
           <div>
@@ -193,7 +232,7 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
 
         <div className="mt-4">
           <Label htmlFor="nombres">
-            {tipoPersonaDinamico === 'juridica' ? 'Razón Social' : 'Nombres Completos'} *
+            {tipoPersonaDinamico === 'juridica' ? 'Razón Social / Nombre Comercial' : 'Nombres y Apellidos Completos'} *
           </Label>
           <Input
             id="nombres"
@@ -207,13 +246,13 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
         </div>
 
         <div className="mt-4">
-          <Label htmlFor="domicilio">Domicilio del Titular *</Label>
+          <Label htmlFor="domicilio">Domicilio Actual del Titular *</Label>
           <Input
             id="domicilio"
             type="text"
             value={data.titular.domicilio}
             onChange={(e) => handleTitularChange('domicilio', e.target.value)}
-            placeholder="Ej.: Av. Grau 123, Castilla"
+            placeholder="Ej.: Av. Grau 123, Castilla, Piura"
             maxLength={150}
             className={erroresTitular.domicilio ? 'border-red-500' : ''}
           />
@@ -251,12 +290,14 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
         </div>
       </div>
 
-      {/* SECCIÓN 2: Datos del Representante/Apoderado - MOSTRADO AUTOMÁTICAMENTE */}
+      {/* SECCIÓN 2: Datos del Representante/Apoderado */}
       {quienPresenta !== 'titular' && quienPresenta && (
         <div className="p-6 bg-blue-50 rounded-lg border-2 border-blue-200 space-y-4">
           <h3 className="text-lg font-semibold text-blue-900">{getTituloDinamico()}</h3>
           <p className="text-sm text-blue-800">
-            Completa los datos de quien presenta la solicitud como {quienPresenta === 'representante' ? 'representante legal' : 'apoderado'}.
+            Datos de quien presenta la solicitud en nombre del titular (Anexo 1, Sección III). 
+            {quienPresenta === 'representante' && ' Requiere Poder notarial SUNARP.'}
+            {quienPresenta === 'apoderado' && ' Requiere Carta Poder.'}
           </p>
 
           <div className="grid grid-cols-2 gap-4">
@@ -269,9 +310,9 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
                 className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
               >
                 <option value="">Seleccionar...</option>
-                <option value="DNI">DNI (8 dígitos)</option>
-                <option value="CE">Carnet de Extranjería</option>
-                <option value="RUC">RUC (11 dígitos)</option>
+                <option value="DNI">DNI (8 dígitos) - Persona Natural</option>
+                <option value="CE">Carnet de Extranjería (CE) - Persona Natural</option>
+                <option value="RUC">RUC (11 dígitos) - Persona Jurídica</option>
               </select>
             </div>
             <div>
@@ -290,13 +331,15 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
           </div>
 
           <div>
-            <Label htmlFor="nombresSol">Nombres Completos *</Label>
+            <Label htmlFor="nombresSol">
+              {tipoPersonaSolicitante === 'juridica' ? 'Razón Social / Nombre Comercial' : 'Nombres y Apellidos Completos'} *
+            </Label>
             <Input
               id="nombresSol"
               type="text"
               value={data.solicitante.nombres}
               onChange={(e) => handleSolicitanteChange('nombres', e.target.value)}
-              placeholder="Ej.: María García López"
+              placeholder={tipoPersonaSolicitante === 'juridica' ? 'Ej.: Gestora XYZ SAC' : 'Ej.: María García López'}
             />
           </div>
 
@@ -329,9 +372,50 @@ export default function Paso2({ data, onUpdate, quienPresenta }: Paso2Props) {
             </div>
           </div>
 
+          {/* CAMPOS SUNARP - SOLO PARA PERSONAS JURÍDICAS (RUC) */}
+          {esPersonaJuridicaSolicitante && (
+            <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg space-y-4">
+              <h4 className="font-semibold text-purple-900">Datos SUNARP (Persona Jurídica)</h4>
+              <p className="text-sm text-purple-800">
+                Si el representante es de una persona jurídica, proporciona los datos de inscripción SUNARP (Anexo 1, Sección III).
+              </p>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="numeroPartida">Número de Partida SUNARP</Label>
+                  <Input
+                    id="numeroPartida"
+                    type="text"
+                    value={data.solicitante.numeroPartida || ''}
+                    onChange={(e) => handleSolicitanteChange('numeroPartida', e.target.value)}
+                    placeholder="Ej.: 12345678"
+                    className={erroresSolicitante.numeroPartida ? 'border-red-500' : ''}
+                  />
+                  {erroresSolicitante.numeroPartida && <p className="text-xs text-red-600 mt-1">{erroresSolicitante.numeroPartida}</p>}
+                  <p className="text-xs text-gray-500 mt-1">Número de inscripción en SUNARP</p>
+                </div>
+                <div>
+                  <Label htmlFor="asiento">Número de Asiento SUNARP</Label>
+                  <Input
+                    id="asiento"
+                    type="text"
+                    value={data.solicitante.asiento || ''}
+                    onChange={(e) => handleSolicitanteChange('asiento', e.target.value)}
+                    placeholder="Ej.: 001"
+                    className={erroresSolicitante.asiento ? 'border-red-500' : ''}
+                  />
+                  {erroresSolicitante.asiento && <p className="text-xs text-red-600 mt-1">{erroresSolicitante.asiento}</p>}
+                  <p className="text-xs text-gray-500 mt-1">Número de asiento en SUNARP</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="p-3 bg-yellow-50 border border-yellow-200 rounded">
             <p className="text-xs text-yellow-900">
-              <strong>Recuerda:</strong> Deberás adjuntar el documento de sustento (Poder notarial, vigencia de poder, etc.) en el paso de documentos.
+              <strong>Importante:</strong> Deberás adjuntar el documento de sustento en el paso de documentos:
+              {quienPresenta === 'representante' && ' Poder notarial con vigencia SUNARP.'}
+              {quienPresenta === 'apoderado' && ' Carta Poder debidamente legalizada.'}
             </p>
           </div>
         </div>

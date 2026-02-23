@@ -81,9 +81,17 @@ export interface WizardFormData {
     noPisos: number | ''
     usoLocal: string
     tieneSotano: boolean | ''
+    areaSotano?: number | ''
     estaDentroGaleria: boolean | ''
+    referenciaGaleria?: string
+    tieneSalidaIndependiente?: boolean
     almacenaMateriales: boolean | ''
+    detallesInflamables?: string
     utilizaGLP: boolean | ''
+    volumenGLP?: number | ''
+    unidadVolumen?: 'm3' | 'kg' | 'balones'
+    horaApertura?: string
+    horaCierre?: string
   }
 
   // Paso 4: Actividad/Giro
