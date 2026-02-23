@@ -100,7 +100,7 @@ export interface WizardFormData {
     actividadesSecundarias: string[]
     relacionadoSalud: boolean
     requiereAutorizacionSectorial: boolean
-    otrosFlags: Record<string, boolean | string>
+    otrosFlags: Record<string, boolean>
   }
 
   // Paso 5: Documentos y envío
