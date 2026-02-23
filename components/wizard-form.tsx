@@ -270,7 +270,7 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
 
             {/* Renderizar componente del paso actual */}
             {currentStep === 1 && <Paso1 data={formData.paso1} onUpdate={(data) => handleUpdateForm('paso1', data)} />}
-            {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} />}
+            {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} modalidad={formData.paso1.tipoProcedimiento} />}
             {currentStep === 3 && <Paso3 data={formData.paso3} onUpdate={(data) => handleUpdateForm('paso3', data)} />}
             {currentStep === 4 && <Paso4 data={formData.paso4} onUpdate={(data) => handleUpdateForm('paso4', data)} formData={formData} />}
             {currentStep === 5 && (
