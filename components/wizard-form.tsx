@@ -56,30 +56,72 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
         <CardContent className="space-y-6">
           
           {currentStep === 1 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-2">Modalidad de Trámite *</label>
-                <select
-                  value={formData.paso1.modalidad}
-                  onChange={(e) => handleInputChange('paso1', 'modalidad', e.target.value)}
-                  className="w-full p-2 border rounded"
-                >
-                  <option value="">Selecciona...</option>
-                  <option value="nueva">Nueva Licencia</option>
-                  <option value="renovacion">Renovación</option>
-                </select>
+                <h3 className="text-lg font-semibold mb-4">Tipo de Procedimiento</h3>
+                <div className="space-y-3">
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="tiposProcedimiento"
+                      value="licencia"
+                      checked={formData.paso1.modalidad === 'licencia'}
+                      onChange={(e) => handleInputChange('paso1', 'modalidad', e.target.value)}
+                      className="w-4 h-4"
+                    />
+                    <span>Licencia de Funcionamiento</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="tiposProcedimiento"
+                      value="itse"
+                      checked={formData.paso1.modalidad === 'itse'}
+                      onChange={(e) => handleInputChange('paso1', 'modalidad', e.target.value)}
+                      className="w-4 h-4"
+                    />
+                    <span>ITSE (Inspección Técnica de Seguridad)</span>
+                  </label>
+                </div>
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">¿Quién presenta? *</label>
-                <select
-                  value={formData.paso1.quienPresenta}
-                  onChange={(e) => handleInputChange('paso1', 'quienPresenta', e.target.value)}
-                  className="w-full p-2 border rounded"
-                >
-                  <option value="">Selecciona...</option>
-                  <option value="titular">Titular</option>
-                  <option value="representante">Representante</option>
-                </select>
+                <h3 className="text-lg font-semibold mb-4">¿Quién presenta la solicitud?</h3>
+                <div className="space-y-3">
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="quienPresenta"
+                      value="titular"
+                      checked={formData.paso1.quienPresenta === 'titular'}
+                      onChange={(e) => handleInputChange('paso1', 'quienPresenta', e.target.value)}
+                      className="w-4 h-4"
+                    />
+                    <span>Titular del Establecimiento</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="quienPresenta"
+                      value="representante"
+                      checked={formData.paso1.quienPresenta === 'representante'}
+                      onChange={(e) => handleInputChange('paso1', 'quienPresenta', e.target.value)}
+                      className="w-4 h-4"
+                    />
+                    <span>Representante Legal</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="quienPresenta"
+                      value="gestor"
+                      checked={formData.paso1.quienPresenta === 'gestor'}
+                      onChange={(e) => handleInputChange('paso1', 'quienPresenta', e.target.value)}
+                      className="w-4 h-4"
+                    />
+                    <span>Gestor Administrativo</span>
+                  </label>
+                </div>
               </div>
             </div>
           )}
