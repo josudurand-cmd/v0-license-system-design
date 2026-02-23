@@ -2,9 +2,8 @@
 
 import React, { useState } from 'react'
 import { WizardFormData, UploadedDocument } from '@/lib/types'
-import { Label } from '@/components/ui/label'
 import { validarArchivo, calcularNivelRiesgo } from '@/lib/wizard-utils'
-import { Upload, CheckCircle, AlertCircle, FileText } from 'lucide-react'
+import { Upload, CheckCircle, AlertCircle } from 'lucide-react'
 
 interface Paso5Props {
   data: WizardFormData['paso5']
@@ -15,9 +14,9 @@ interface Paso5Props {
 export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
   const [uploadError, setUploadError] = useState<string>('')
 
-  // Requisitos básicos - generados manualmente según modalidad
+  // Requisitos según contexto
   const getRequisitos = () => {
-    if (!formData) return []
+    if (!formData) return { obligatorios: [], opcionales: [] }
 
     const riesgo = calcularNivelRiesgo(
       formData.paso3.area,
@@ -30,35 +29,38 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
       formData.paso4.giroActividad
     )
 
-    const requisitos = [
-      { id: 'solicitud_dj', nombre: 'Solicitud con carácter de Declaración Jurada', obligatorio: true, origen: 'general' },
-      { id: 'documento_id', nombre: formData.paso2.titular.tipoDoc === 'RUC' ? 'RUC' : 'DNI', obligatorio: true, origen: 'general' },
-      { id: 'recibo_pago', nombre: 'Recibo de pago', obligatorio: true, origen: 'general' },
+    const obligatorios = [
+      { id: 'solicitud_dj', nombre: 'Solicitud con Declaración Jurada', origen: 'general' },
+      { id: 'documento_id', nombre: formData.paso2.titular.tipoDoc === 'RUC' ? 'RUC' : 'DNI', origen: 'general' },
+      { id: 'recibo_pago', nombre: 'Recibo de pago', origen: 'general' },
     ]
 
     if (formData.paso2.titular.tipoDoc === 'RUC') {
-      requisitos.push(
-        { id: 'estatutos', nombre: 'Estatutos vigentes', obligatorio: true, origen: 'general' },
-        { id: 'vigencia_poder', nombre: 'Vigencia de poderes (SUNARP)', obligatorio: formData.paso1.quienPresenta !== 'titular', origen: 'representacion' }
+      obligatorios.push(
+        { id: 'estatutos', nombre: 'Estatutos vigentes', origen: 'general' },
+        { id: 'vigencia_poder', nombre: 'Vigencia de poderes (SUNARP)', origen: 'representacion' }
       )
     }
 
+    const opcionales = []
+
     if (riesgo.requiereITSE) {
-      requisitos.push(
-        { id: 'plan_seguridad', nombre: 'Plan de seguridad', obligatorio: true, origen: 'itse' },
-        { id: 'plano_ubicacion', nombre: 'Plano de ubicación', obligatorio: true, origen: 'itse' },
-        { id: 'plano_distribucion', nombre: 'Plano de distribución', obligatorio: true, origen: 'itse' }
+      obligatorios.push(
+        { id: 'plan_seguridad', nombre: 'Plan de seguridad', origen: 'itse' },
+        { id: 'plano_ubicacion', nombre: 'Plano de ubicación', origen: 'itse' },
+        { id: 'plano_distribucion', nombre: 'Plano de distribución', origen: 'itse' }
       )
     }
 
     if (formData.paso4.relacionadoSalud) {
-      requisitos.push({ id: 'titulo_profesional', nombre: 'Título profesional vigente', obligatorio: true, origen: 'salud' })
+      obligatorios.push({ id: 'titulo_profesional', nombre: 'Título profesional vigente', origen: 'salud' })
     }
 
-    return requisitos
+    return { obligatorios, opcionales }
   }
 
-  const requisitos = getRequisitos()
+  const { obligatorios, opcionales } = getRequisitos()
+  const allRequisitos = [...obligatorios, ...opcionales]
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, requisitId: string) => {
     const file = e.target.files?.[0]
@@ -68,7 +70,7 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
 
     const validation = validarArchivo(file)
     if (!validation.valido) {
-      setUploadError(validation.error || 'Archivo no válido')
+      setUploadError(validation.error || 'Archivo inválido')
       return
     }
 
@@ -80,14 +82,10 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
       estado: 'adjuntado',
     }
 
-    const docIndex = data.documentos.findIndex((d) => d.tipo === requisitId)
-    let updated: UploadedDocument[]
-    if (docIndex >= 0) {
-      updated = [...data.documentos]
-      updated[docIndex] = newDoc
-    } else {
-      updated = [...data.documentos, newDoc]
-    }
+    const updated = [...data.documentos]
+    const idx = updated.findIndex((d) => d.tipo === requisitId)
+    if (idx >= 0) updated[idx] = newDoc
+    else updated.push(newDoc)
 
     onUpdate({ ...data, documentos: updated })
   }
@@ -99,22 +97,11 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
     })
   }
 
-  const handleToggleDeclaracion = () => {
-    onUpdate({
-      ...data,
-      declaracionJuradaAceptada: !data.declaracionJuradaAceptada,
-    })
-  }
-
   // Estadísticas
-  const requisitosObligatorios = requisitos.filter((r) => r.obligatorio)
   const documentosAdjuntados = data.documentos.length
-  const documentosPendientes = requisitosObligatorios.length - documentosAdjuntados
+  const documentosPendientes = obligatorios.length - documentosAdjuntados
   const todosCompletos = documentosPendientes === 0 && data.declaracionJuradaAceptada
-
-  const porcentaje = requisitosObligatorios.length > 0 
-    ? Math.round((documentosAdjuntados / requisitosObligatorios.length) * 100)
-    : 0
+  const porcentaje = obligatorios.length > 0 ? Math.round((documentosAdjuntados / obligatorios.length) * 100) : 0
 
   return (
     <div className="space-y-8">
@@ -124,42 +111,41 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
           <h3 className="text-lg font-semibold mb-4">Resumen del Expediente (Anexo 1 - Secciones I-V)</h3>
           <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 border border-gray-200 rounded-lg">
             <div>
-              <p className="text-xs font-semibold text-gray-600 uppercase">Modalidad (Paso 1)</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">{formData.paso1.tipoProcedimiento}</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Modalidad</p>
+              <p className="text-sm font-semibold text-gray-900">{formData.paso1.tipoProcedimiento}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-600 uppercase">Solicitante (Paso 1-2)</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">{formData.paso1.quienPresenta}</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Solicitante</p>
+              <p className="text-sm font-semibold text-gray-900">{formData.paso1.quienPresenta}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-600 uppercase">Tipo Persona (Paso 2)</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">{formData.paso2.titular.tipoDoc}</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Tipo</p>
+              <p className="text-sm font-semibold text-gray-900">{formData.paso2.titular.tipoDoc}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-600 uppercase">Establecimiento (Paso 3)</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">{formData.paso3.area} m² | {formData.paso3.aforo} personas</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Establecimiento</p>
+              <p className="text-sm font-semibold text-gray-900">{formData.paso3.area} m² | {formData.paso3.aforo} personas</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-600 uppercase">Giro (Paso 4)</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">{formData.paso4.giroActividad}</p>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Giro</p>
+              <p className="text-sm font-semibold text-gray-900">{formData.paso4.giroActividad}</p>
             </div>
           </div>
         </div>
       )}
 
-      {/* DOCUMENTOS REQUERIDOS */}
+      {/* DOCUMENTACIÓN REQUERIDA */}
       <div>
         <h3 className="text-lg font-semibold mb-4">Sección VI: Documentación Requerida (Anexo 1)</h3>
 
-        {/* Progreso */}
         <div className="space-y-2 mb-6">
           <div className="flex justify-between">
             <span className="text-sm font-semibold">Progreso</span>
-            <span className="text-sm font-bold">{documentosAdjuntados} de {requisitosObligatorios.length}</span>
+            <span className="text-sm font-bold">{documentosAdjuntados} / {obligatorios.length}</span>
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+          <div className="w-full bg-gray-200 rounded-full h-3">
             <div
-              className={`h-full transition-all ${
+              className={`h-full rounded-full transition-all ${
                 porcentaje === 100 ? 'bg-green-600' : porcentaje >= 75 ? 'bg-yellow-500' : 'bg-blue-500'
               }`}
               style={{ width: `${porcentaje}%` }}
@@ -168,17 +154,17 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
           <p className="text-xs text-gray-600">{porcentaje}% completado</p>
         </div>
 
-        {/* Requisitos organizados por origen */}
+        {/* Organizados por origen */}
         <div className="space-y-4">
           {['general', 'representacion', 'salud', 'itse'].map((origen) => {
-            const reqsOrigen = requisitos.filter((r) => r.origen === origen)
-            if (reqsOrigen.length === 0) return null
+            const reqs = allRequisitos.filter((r) => r.origen === origen)
+            if (reqs.length === 0) return null
 
             const labels: Record<string, string> = {
-              'general': 'Documentos Generales',
-              'representacion': 'Documentos de Representación',
-              'salud': 'Documentos de Salud',
-              'itse': 'Documentos ITSE',
+              general: 'Documentos Generales',
+              representacion: 'Documentos de Representación',
+              salud: 'Documentos de Salud',
+              itse: 'Documentos ITSE',
             }
 
             return (
@@ -187,20 +173,21 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
                   <h4 className="text-sm font-semibold">{labels[origen]}</h4>
                 </div>
                 <div className="bg-white">
-                  {reqsOrigen.map((req) => {
+                  {reqs.map((req) => {
                     const doc = data.documentos.find((d) => d.tipo === req.id)
                     const hasFile = !!doc?.archivo
+                    const esObligatorio = obligatorios.find((o) => o.id === req.id)
 
                     return (
-                      <div 
+                      <div
                         key={req.id}
                         className={`flex items-center gap-3 p-3 border-b last:border-b-0 ${
-                          hasFile ? 'bg-green-50' : req.obligatorio ? 'bg-red-50' : 'bg-gray-50'
+                          hasFile ? 'bg-green-50' : esObligatorio ? 'bg-red-50' : 'bg-gray-50'
                         }`}
                       >
                         {hasFile ? (
                           <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
-                        ) : req.obligatorio ? (
+                        ) : esObligatorio ? (
                           <div className="w-5 h-5 rounded-full border-2 border-red-400" />
                         ) : (
                           <div className="w-5 h-5 rounded-full border-2 border-gray-300" />
@@ -209,7 +196,7 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
                         <div className="flex-1">
                           <p className="text-sm text-gray-900">
                             {req.nombre}
-                            {req.obligatorio && <span className="text-red-500 ml-1">*</span>}
+                            {esObligatorio && <span className="text-red-500 ml-1">*</span>}
                           </p>
                         </div>
 
@@ -258,17 +245,14 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
       <div className="border-t pt-6">
         <h3 className="text-lg font-semibold mb-4">Declaración Jurada (Anexo 4 ó 5)</h3>
         <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 space-y-4">
-          <div className="flex gap-3">
-            <FileText className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-blue-900 font-semibold">
-              Declaro bajo protesta de decir verdad que la información proporcionada es completa, exacta y veraz. Entiendo que información falsa podría resultar en sanciones conforme a ley.
-            </p>
-          </div>
+          <p className="text-sm text-blue-900 font-semibold">
+            Declaro bajo protesta de decir verdad que la información proporcionada es completa, exacta y veraz. Entiendo que información falsa podría resultar en sanciones conforme a ley.
+          </p>
           <label className="flex items-center gap-3 cursor-pointer p-3 bg-white rounded border border-blue-200">
             <input
               type="checkbox"
               checked={data.declaracionJuradaAceptada}
-              onChange={handleToggleDeclaracion}
+              onChange={() => onUpdate({ ...data, declaracionJuradaAceptada: !data.declaracionJuradaAceptada })}
               className="w-4 h-4 text-green-600 rounded"
             />
             <span className="text-sm font-medium">Acepto la Declaración Jurada bajo responsabilidad personal</span>
@@ -279,8 +263,8 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
       {/* AVISO FINAL */}
       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg flex gap-3">
         <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-blue-900 leading-relaxed">
-          <strong>Aviso Importante:</strong> Los requisitos se generan automáticamente según modalidad, riesgo y actividad (Anexo 1, Secciones I-VI). Todo expediente debe incluir Declaración Jurada y documentos obligatorios marcados con (*) para ser válido.
+        <p className="text-xs text-blue-900">
+          <strong>Aviso:</strong> Los requisitos se generan automáticamente según modalidad, riesgo y actividad. Todo expediente debe incluir Declaración Jurada y documentos obligatorios (*) para ser válido.
         </p>
       </div>
 
@@ -288,7 +272,7 @@ export default function Paso5({ data, onUpdate, formData }: Paso5Props) {
       {todosCompletos ? (
         <div className="p-4 bg-green-50 border-2 border-green-300 rounded-lg text-center">
           <p className="text-sm font-semibold text-green-900">✓ Expediente completo y listo para enviar</p>
-          <p className="text-xs text-green-800 mt-1">{requisitosObligatorios.length} documento(s) + Declaración Jurada</p>
+          <p className="text-xs text-green-800 mt-1">{obligatorios.length} documento(s) + Declaración Jurada</p>
         </div>
       ) : (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
