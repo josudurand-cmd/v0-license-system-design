@@ -41,7 +41,7 @@ export interface ExpedienteInput {
   }
 }
 
-export function generarRequisitos(expediente: ExpedienteInput): Requisito[] {
+export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisito[] {
   const requisitos: Requisito[] = []
 
   // ========== REQUISITOS GENERALES (SIEMPRE) ==========
@@ -383,6 +383,6 @@ export function actualizarRequisitos(
   expediente: ExpedienteInput,
   callback: (requisitos: Requisito[]) => void
 ): void {
-  const requisitosActualizados = generarRequisitos(expediente)
+  const requisitosActualizados = generarRequisitosDinamicos(expediente)
   callback(requisitosActualizados)
 }
