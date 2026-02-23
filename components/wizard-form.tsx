@@ -18,12 +18,8 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
     paso1: { modalidad: '', quienPresenta: '' },
     paso2: { nombres: '', dni: '', telefono: '', correo: '' },
     paso3: { direccion: '', nombreComercial: '', area: '', aforo: '' },
-    paso4: { actividad: '', giro: '', funcion: '' },
-    paso5: { riesgoIncendio: '', riesgoColapso: '', riesgoFinal: '' },
-    paso6: { requiereITSE: false, tipoITSE: '' },
-    paso7: { requiereAutorizacionSectorial: false, entidadSectorial: '', numeroAutorizacion: '' },
-    paso8: { declaro_poder: false, declaro_seguridad: false, declaro_inspeccion: false, declaro_veracidad: false, firma: '' },
-    paso9: { confirmacion: false },
+    paso4: { actividad: '', giro: '' },
+    paso5: { aceptaDeclaracion: false },
   })
 
   const handleInputChange = (paso: string, field: string, value: any) => {
