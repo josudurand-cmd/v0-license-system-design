@@ -10,7 +10,6 @@ import Paso1 from './wizard-paso1'
 import Paso2 from './wizard-paso2'
 import Paso3 from './wizard-paso3'
 import Paso4 from './wizard-paso4'
-import Paso5 from './wizard-paso5'
 import { ChevronLeft, ChevronRight, Save } from 'lucide-react'
 
 interface WizardFormProps {
@@ -109,7 +108,7 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
       detalles: { paso: currentStep },
     })
 
-    if (currentStep < 5) {
+    if (currentStep < 4) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -134,50 +133,9 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
   }
 
   const handleSubmit = async () => {
-    const validation = validarPaso(5, formData)
+    const validation = validarPaso(4, formData)
     if (!validation.valido) {
       setErrors(validation.errores)
-      return
-    }
-
-    // Calcular nivel de riesgo
-    const riesgoCalculado = calcularNivelRiesgo(
-      formData.paso3.area,
-      formData.paso3.aforo,
-      formData.paso3.noPisos,
-      formData.paso3.utilizaGLP,
-      formData.paso3.almacenaMateriales,
-      formData.paso3.tieneSotano,
-      formData.paso3.estaDentroGaleria,
-      formData.paso4.giroActividad
-    )
-
-    // Generar requisitos con el motor centralizado
-    const expedienteInput: ExpedienteInput = {
-      tipoTramite: (formData.paso1.tipoProcedimiento as 'licencia_funcionamiento' | 'itse') || 'licencia_funcionamiento',
-      tipoPersona: formData.paso2.titular.tipoDoc === 'RUC' ? 'juridica' : 'natural',
-      presentaComo: (formData.paso1.quienPresenta as 'titular' | 'representante' | 'apoderado') || 'titular',
-      nivelRiesgo: riesgoCalculado.nivelRiesgo,
-      flagsActividad: {
-        relacionadoSalud: formData.paso4.relacionadoSalud,
-        requiereAutorizacionSectorial: formData.paso4.requiereAutorizacionSectorial,
-      },
-      flagsEstablecimiento: {
-        tieneSotano: formData.paso3.tieneSotano === true,
-        tieneGaleria: formData.paso3.estaDentroGaleria === true,
-      },
-    }
-
-    const requisitosMotor = generarRequisitos(expedienteInput)
-    const requisitosObligatorios = requisitosMotor.filter((r) => r.obligatorio)
-    const todosDocs = requisitosObligatorios.length === formData.paso5.documentos.length
-    const declaracionAceptada = formData.paso5.declaracionJuradaAceptada
-
-    if (!todosDocs || !declaracionAceptada) {
-      setErrors([
-        ...(!todosDocs ? [`Faltan ${requisitosObligatorios.length - formData.paso5.documentos.length} documento(s) obligatorio(s)`] : []),
-        ...(!declaracionAceptada ? ['La Declaración Jurada debe ser aceptada'] : []),
-      ])
       return
     }
 
@@ -191,9 +149,6 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
         descripcion: 'Solicitud presentada exitosamente',
         detalles: {
           numeroExpediente,
-          nivelRiesgo: riesgoCalculado.nivelRiesgo,
-          documentosAdjuntados: formData.paso5.documentos.length,
-          requisitosValidados: requisitosObligatorios.length,
         },
       })
 
@@ -215,7 +170,6 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
     { numero: 2, titulo: 'Datos del Titular' },
     { numero: 3, titulo: 'Datos del Establecimiento' },
     { numero: 4, titulo: 'Actividad/Giro' },
-    { numero: 5, titulo: 'Documentos y Envío' },
   ]
 
   return (
@@ -280,13 +234,6 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
             {currentStep === 2 && <Paso2 data={formData.paso2} onUpdate={(data) => handleUpdateForm('paso2', data)} quienPresenta={formData.paso1.quienPresenta} modalidad={formData.paso1.tipoProcedimiento} />}
             {currentStep === 3 && <Paso3 data={formData.paso3} onUpdate={(data) => handleUpdateForm('paso3', data)} modalidad={formData.paso1.tipoProcedimiento} />}
             {currentStep === 4 && <Paso4 data={formData.paso4} onUpdate={(data) => handleUpdateForm('paso4', data)} formData={formData} />}
-            {currentStep === 5 && (
-              <Paso5 
-                data={formData.paso5} 
-                onUpdate={(data) => handleUpdateForm('paso5', data)}
-                formData={formData}
-              />
-            )}
           </CardContent>
 
           {/* Botones de navegación */}
@@ -314,7 +261,7 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
                 Guardar Borrador
               </Button>
 
-              {currentStep < 5 ? (
+              {currentStep < 4 ? (
                 <Button
                   onClick={handleNext}
                   disabled={loading}
@@ -324,16 +271,13 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
                   <ChevronRight className="w-4 h-4 ml-2" />
                 </Button>
               ) : (
-                <>
-                  <Button
-                    onClick={handleSubmit}
-                    disabled={loading || !formData.paso5.declaracionJuradaAceptada || formData.paso5.documentos.length === 0}
-                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title={!formData.paso5.declaracionJuradaAceptada ? 'Acepta la Declaración Jurada' : formData.paso5.documentos.length === 0 ? 'Adjunta todos los documentos requeridos' : ''}
-                  >
-                    {loading ? 'Enviando...' : 'Enviar Solicitud'}
-                  </Button>
-                </>
+                <Button
+                  onClick={handleSubmit}
+                  disabled={loading}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {loading ? 'Enviando...' : 'Enviar Solicitud'}
+                </Button>
               )}
             </div>
           </div>
