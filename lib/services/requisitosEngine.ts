@@ -1,15 +1,12 @@
 /**
- * MOTOR DE REQUISITOS - Engine centralizado
- * 
- * Genera requisitos dinámicamente basado en:
- * - Tipo de trámite
- * - Tipo de persona
- * - Forma de presentación
- * - Nivel de riesgo
- * - Flags de actividad
- * - Flags de establecimiento
- * 
- * VERSIÓN: 2.0.1 (Corrección de compilador)
+ * MOTOR CENTRALIZADO DE REQUISITOS
+ * Genera dinámicamente los requisitos según:
+ * - Tipo de trámite (Licencia / ITSE)
+ * - Tipo de persona (Natural / Jurídica)
+ * - Forma de presentación (Titular / Representante / Apoderado)
+ * - Nivel de riesgo calculado
+ * - Características del establecimiento
+ * - Actividades especiales (Salud, Autorización Sectorial, etc.)
  */
 
 export interface Requisito {
@@ -41,6 +38,10 @@ export interface ExpedienteInput {
   }
 }
 
+/**
+ * FUNCIÓN PRINCIPAL: Genera requisitos dinámicamente
+ * Retorna array de requisitos sin duplicados
+ */
 export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisito[] {
   const requisitos: Requisito[] = []
 
@@ -102,21 +103,22 @@ export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisi
 
   // ========== REQUISITOS POR NIVEL DE RIESGO ==========
   if (expediente.nivelRiesgo === 'bajo') {
-    requisitos.push({
-      id: 'CERTIFICADO_EXTINTORES_BAJO',
-      nombre: 'Certificado de operatividad de extintores',
-      obligatorio: true,
-      origen: 'riesgo',
-      nivelRiesgoRequerido: 'bajo',
-    })
-
-    requisitos.push({
-      id: 'CERTIFICADO_PUESTA_TIERRA_BAJO',
-      nombre: 'Certificado de puesta a tierra del sistema eléctrico',
-      obligatorio: true,
-      origen: 'riesgo',
-      nivelRiesgoRequerido: 'bajo',
-    })
+    requisitos.push(
+      {
+        id: 'CERTIFICADO_EXTINTORES_BAJO',
+        nombre: 'Certificado de operatividad de extintores',
+        obligatorio: true,
+        origen: 'riesgo',
+        nivelRiesgoRequerido: 'bajo',
+      },
+      {
+        id: 'CERTIFICADO_PUESTA_TIERRA_BAJO',
+        nombre: 'Certificado de puesta a tierra del sistema eléctrico',
+        obligatorio: true,
+        origen: 'riesgo',
+        nivelRiesgoRequerido: 'bajo',
+      }
+    )
   } else if (expediente.nivelRiesgo === 'medio') {
     requisitos.push(
       {
@@ -261,7 +263,7 @@ export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisi
     )
   }
 
-  // ========== REQUISITOS POR ACTIVIDAD RELACIONADA CON SALUD ==========
+  // ========== REQUISITOS POR ACTIVIDAD SALUD ==========
   if (expediente.flagsActividad.relacionadoSalud) {
     requisitos.push(
       {
@@ -308,7 +310,7 @@ export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisi
     requisitos.push(
       {
         id: 'CERTIFICADO_MANIPULACION_ALIMENTOS',
-        nombre: 'Certificado de Manipulación de Alimentos (si es persona natural)',
+        nombre: 'Certificado de Manipulación de Alimentos',
         obligatorio: expediente.tipoPersona === 'natural',
         origen: 'actividad',
       },
@@ -365,7 +367,7 @@ export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisi
     })
   }
 
-  // Retornar sin duplicados por ID
+  // Eliminar duplicados por ID
   const mapRequisitos = new Map<string, Requisito>()
   requisitos.forEach((req) => {
     if (!mapRequisitos.has(req.id)) {
@@ -377,7 +379,7 @@ export function generarRequisitosDinamicos(expediente: ExpedienteInput): Requisi
 }
 
 /**
- * Función auxiliar para recalcular requisitos cuando cambien valores
+ * Función auxiliar para actualizar requisitos dinámicamente
  */
 export function actualizarRequisitos(
   expediente: ExpedienteInput,
