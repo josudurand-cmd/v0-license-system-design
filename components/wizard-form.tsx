@@ -604,14 +604,6 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
     </div>
   )
 }
-
-interface WizardFormProps {
-  onComplete?: (numeroExpediente: string, formData?: WizardFormData) => void
-  canal?: 'web' | 'ventanilla'
-  usuario?: any
-}
-
-export default function WizardForm({ onComplete, canal = 'web', usuario }: WizardFormProps) {
   const [currentStep, setCurrentStep] = useState(1)
   const [formData, setFormData] = useState<WizardFormData>({
     paso1: {
