@@ -1,13 +1,6 @@
 /**
  * MOTOR DE REQUISITOS - Engine centralizado
- * 
- * Genera requisitos dinámicamente basado en:
- * - Tipo de trámite
- * - Tipo de persona
- * - Forma de presentación
- * - Nivel de riesgo
- * - Flags de actividad
- * - Flags de establecimiento
+ * Genera requisitos dinámicamente basado en modalidad, riesgo y ITSE
  */
 
 export interface Requisito {
@@ -15,15 +8,31 @@ export interface Requisito {
   nombre: string
   descripcion?: string
   obligatorio: boolean
-  origen: 'general' | 'riesgo' | 'representacion' | 'actividad' | 'itse' | 'salud' | 'sectorial'
+  origen: 'general' | 'riesgo' | 'representacion' | 'actividad' | 'itse' | 'salud' | 'sectorial' | 'modalidad'
   nivelRiesgoRequerido?: 'bajo' | 'medio' | 'alto' | 'muy_alto'
 }
+
+// Tipos para las 8 modalidades
+export type ModalidadTramite = 
+  | 'nueva_licencia'
+  | 'cambio_denominacion'
+  | 'cese_actividades'
+  | 'licencia_temporal'
+  | 'cesionario'
+  | 'transferencia'
+  | 'anuncio_publicitario'
+  | 'mercado_galeria_comercial'
+
+export type TipoITSE = 'previa' | 'posterior' | 'renovacion' | 'ninguno'
 
 export interface ExpedienteInput {
   tipoTramite: 'licencia_funcionamiento' | 'itse'
   tipoPersona: 'natural' | 'juridica'
   presentaComo: 'titular' | 'representante' | 'apoderado'
   nivelRiesgo: 'bajo' | 'medio' | 'alto' | 'muy_alto'
+  modalidad?: ModalidadTramite
+  tipoITSE?: TipoITSE
+  requiereITSE?: boolean
   flagsActividad: {
     relacionadoSalud?: boolean
     requiereAutorizacionSectorial?: boolean
@@ -37,6 +46,147 @@ export interface ExpedienteInput {
     tienePlantaBaja?: boolean
     tieneGaleria?: boolean
   }
+}
+
+// Requisitos por modalidad
+const REQUISITOS_MODALIDAD: Record<ModalidadTramite, Requisito[]> = {
+  nueva_licencia: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'CROQUIS_UBICACION', nombre: 'Croquis de ubicación del establecimiento', obligatorio: true, origen: 'modalidad' },
+  ],
+  cambio_denominacion: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'LICENCIA_ANTERIOR', nombre: 'Copia de licencia anterior vigente', obligatorio: true, origen: 'modalidad' },
+    { id: 'NUEVOS_DATOS', nombre: 'Datos del nuevo nombre/denominación', obligatorio: true, origen: 'modalidad' },
+  ],
+  cese_actividades: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud de cese con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'LICENCIA_ANTERIOR', nombre: 'Copia de licencia vigente', obligatorio: true, origen: 'modalidad' },
+  ],
+  licencia_temporal: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'JUSTIFICACION_TEMPORAL', nombre: 'Justificación del carácter temporal (máximo 6 meses)', obligatorio: true, origen: 'modalidad' },
+  ],
+  cesionario: [
+    { id: 'SOLICITUD_DJ_CESIONARIO', nombre: 'Solicitud del cesionario con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'LICENCIA_ORIGINAL', nombre: 'Copia de licencia original a transferir', obligatorio: true, origen: 'modalidad' },
+    { id: 'ACUERDO_CESION', nombre: 'Acuerdo o documento de cesión firmado', obligatorio: true, origen: 'modalidad' },
+  ],
+  transferencia: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud de transferencia con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'LICENCIA_ANTERIOR', nombre: 'Copia de licencia vigente a transferir', obligatorio: true, origen: 'modalidad' },
+    { id: 'ACUERDO_TRANSFERENCIA', nombre: 'Acuerdo de transferencia', obligatorio: true, origen: 'modalidad' },
+  ],
+  anuncio_publicitario: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'LICENCIA_FUNCIONAMIENTO', nombre: 'Copia de licencia de funcionamiento vigente', obligatorio: true, origen: 'modalidad' },
+    { id: 'PLANO_UBICACION_ANUNCIO', nombre: 'Plano de ubicación del anuncio publicitario', obligatorio: true, origen: 'modalidad' },
+  ],
+  mercado_galeria_comercial: [
+    { id: 'SOLICITUD_DJ', nombre: 'Solicitud con Declaración Jurada', obligatorio: true, origen: 'modalidad' },
+    { id: 'CROQUIS_UBICACION', nombre: 'Croquis de ubicación en el mercado/galería', obligatorio: true, origen: 'modalidad' },
+    { id: 'AUTORIZACION_ADMINISTRADOR', nombre: 'Autorización del administrador del mercado/galería', obligatorio: true, origen: 'modalidad' },
+  ],
+}
+
+// Requisitos por tipo ITSE
+const REQUISITOS_ITSE: Record<TipoITSE, Requisito[]> = {
+  ninguno: [],
+  previa: [
+    { id: 'RECIBO_PAGO_ITSE', nombre: 'Recibo de pago ITSE', obligatorio: true, origen: 'itse' },
+    { id: 'PLANO_DISTRIBUCION', nombre: 'Plano de distribución de tableros eléctricos', obligatorio: true, origen: 'itse' },
+    { id: 'PLANO_UBICACION_ITSE', nombre: 'Plano de ubicación', obligatorio: true, origen: 'itse' },
+    { id: 'PLANO_SEÑALIZACION', nombre: 'Plano de señalización y evacuación', obligatorio: true, origen: 'itse' },
+    { id: 'PLAN_SEGURIDAD', nombre: 'Plan de seguridad del establecimiento', obligatorio: true, origen: 'itse' },
+    { id: 'PROTOCOLO_PUESTA_TIERRA', nombre: 'Protocolo de medición de puesta a tierra', obligatorio: true, origen: 'itse' },
+    { id: 'CERTIFICADO_EXTINTORES', nombre: 'Constancia de operatividad de extintores', obligatorio: true, origen: 'itse' },
+  ],
+  posterior: [
+    { id: 'RECIBO_PAGO_ITSE', nombre: 'Recibo de pago ITSE', obligatorio: true, origen: 'itse' },
+    { id: 'PLANO_ARQUITECTURA', nombre: 'Plano de arquitectura y cálculo de aforo', obligatorio: true, origen: 'itse' },
+    { id: 'PLAN_SEGURIDAD_POST', nombre: 'Plan de seguridad del establecimiento', obligatorio: true, origen: 'itse' },
+  ],
+  renovacion: [
+    { id: 'RECIBO_PAGO_RENOVACION', nombre: 'Recibo de pago renovación ITSE', obligatorio: true, origen: 'itse' },
+    { id: 'DECLARACION_MANTENIMIENTO', nombre: 'Declaración Jurada de mantenimiento de condiciones', obligatorio: true, origen: 'itse' },
+  ],
+}
+
+export function generarRequisitos(expediente: ExpedienteInput): Requisito[] {
+  const requisitos: Requisito[] = []
+
+  // ========== REQUISITOS GENERALES (SIEMPRE) ==========
+  requisitos.push({
+    id: 'DOCUMENTO_IDENTIDAD',
+    nombre: expediente.tipoPersona === 'juridica' ? 'RUC' : 'Documento de identidad',
+    obligatorio: true,
+    origen: 'general',
+  })
+
+  requisitos.push({
+    id: 'RECIBO_PAGO',
+    nombre: 'Recibo de pago de derechos correspondiente',
+    obligatorio: true,
+    origen: 'general',
+  })
+
+  // ========== REQUISITOS POR MODALIDAD ==========
+  if (expediente.modalidad && REQUISITOS_MODALIDAD[expediente.modalidad]) {
+    requisitos.push(...REQUISITOS_MODALIDAD[expediente.modalidad])
+  }
+
+  // ========== REQUISITOS POR TIPO DE PERSONA ==========
+  if (expediente.tipoPersona === 'juridica') {
+    requisitos.push({
+      id: 'PODER_REPRESENTANTE',
+      nombre: 'Poder otorgado al representante vigente',
+      obligatorio: expediente.presentaComo !== 'titular',
+      origen: 'representacion',
+    })
+    requisitos.push({
+      id: 'PARTIDA_SUNARP',
+      nombre: 'N° de partida electrónica SUNARP',
+      obligatorio: true,
+      origen: 'representacion',
+    })
+  }
+
+  // ========== REQUISITOS POR AUTORIZACIÓN SECTORIAL ==========
+  if (expediente.flagsActividad.requiereAutorizacionSectorial) {
+    requisitos.push({
+      id: 'AUTORIZACION_SECTORIAL',
+      nombre: 'Copia de autorización sectorial vigente',
+      obligatorio: true,
+      origen: 'sectorial',
+    })
+  }
+
+  // ========== REQUISITOS POR SALUD ==========
+  if (expediente.flagsActividad.relacionadoSalud) {
+    requisitos.push({
+      id: 'TITULO_PROFESIONAL',
+      nombre: 'Copia simple título profesional vigente',
+      obligatorio: true,
+      origen: 'salud',
+    })
+  }
+
+  // ========== REQUISITOS ITSE ==========
+  if (expediente.requiereITSE && expediente.tipoITSE && REQUISITOS_ITSE[expediente.tipoITSE]) {
+    requisitos.push(...REQUISITOS_ITSE[expediente.tipoITSE])
+  }
+
+  // ========== REQUISITOS POR RIESGO ==========
+  if (expediente.nivelRiesgo === 'alto' || expediente.nivelRiesgo === 'muy_alto') {
+    requisitos.push({
+      id: 'INSPECCION_PREVIA_REQUERIDA',
+      nombre: 'Inspección previa obligatoria antes de funcionamiento',
+      obligatorio: true,
+      origen: 'riesgo',
+    })
+  }
+
+  return requisitos
 }
 
 export function generarRequisitos(expediente: ExpedienteInput): Requisito[] {

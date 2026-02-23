@@ -42,10 +42,38 @@ export interface Document {
 
 // ===== WIZARD TIPOS =====
 
+// Tipo modalidad - 8 opciones reales
+export type ModalidadTramite = 
+  | 'nueva_licencia'
+  | 'cambio_denominacion'
+  | 'cese_actividades'
+  | 'licencia_temporal'
+  | 'cesionario'
+  | 'transferencia'
+  | 'anuncio_publicitario'
+  | 'mercado_galeria_comercial'
+
+// Función del establecimiento (Matriz oficial)
+export type FuncionEstablecimiento = 
+  | 'salud'
+  | 'encuentro'
+  | 'hospedaje'
+  | 'educacion'
+  | 'industrial'
+  | 'oficinas'
+  | 'comercio'
+  | 'almacen'
+
+// Subcategoría de función
+export type SubcategoriaFuncion = string // Ej: 'I-1', 'I-2', '2.1', '7.3', etc
+
+// Tipo ITSE
+export type TipoITSE = 'previa' | 'posterior' | 'renovacion' | 'ninguno'
+
 export interface WizardFormData {
-  // Paso 1: Identificación del trámite
+  // Paso 1: Modalidad de trámite
   paso1: {
-    tipoProcedimiento: 'licencia_funcionamiento' | 'itse' | ''
+    modalidad: ModalidadTramite | ''
     quienPresenta: 'titular' | 'representante' | 'apoderado' | ''
   }
 
@@ -55,6 +83,7 @@ export interface WizardFormData {
       tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
       numero: string
       nombres: string
+      apellidos?: string
       telefono: string
       correo: string
       domicilio: string
@@ -63,43 +92,85 @@ export interface WizardFormData {
       tipoDoc: 'DNI' | 'CE' | 'RUC' | ''
       numero: string
       nombres: string
+      apellidos?: string
       celular: string
       correo: string
       relacion: 'representante' | 'apoderado' | ''
-      numeroPartida?: string
-      asiento?: string
-      sustatoAdjunto?: string
+      // Solo si persona jurídica
+      numeroPartidaSUNARP?: string
+      asientoSUNARP?: string
+      vigenciaPoderFecha?: string
     }
   }
 
   // Paso 3: Datos del establecimiento
   paso3: {
+    nombreComercial: string
     direccion: string
     referencia: string
+    zonificacion: 'comercial' | 'residencial' | 'industrial' | 'mixta' | ''
     area: number | ''
     aforo: number | ''
     noPisos: number | ''
-    usoLocal: string
+    pisoUbicacion: number | ''
+    horarioAtencionInicio?: string
+    horarioAtencionFin?: string
     tieneSotano: boolean | ''
+    areaSotano?: number | ''
     estaDentroGaleria: boolean | ''
+    tieneGaleria?: boolean
     almacenaMateriales: boolean | ''
+    tipoMateriales?: string
     utilizaGLP: boolean | ''
+    volumenGLP?: number // m³
+    usaCaldero: boolean | ''
   }
 
-  // Paso 4: Actividad/Giro
+  // Paso 4: Función del establecimiento (Matriz oficial)
   paso4: {
-    giroActividad: string
-    actividadesSecundarias: string[]
-    relacionadoSalud: boolean
-    requiereAutorizacionSectorial: boolean
-    otrosFlags: Record<string, boolean>
+    funcion: FuncionEstablecimiento | ''
+    subcategoria: SubcategoriaFuncion | ''
   }
 
-  // Paso 5: Documentos y envío
+  // Paso 5: Matriz de riesgos (Llenada por municipalidad en revisión)
   paso5: {
+    riesgoIncendio: 'bajo' | 'medio' | 'alto' | 'muy_alto' | ''
+    riesgoColapso: 'bajo' | 'medio' | 'alto' | 'muy_alto' | ''
+    nivelRiesgoFinal: 'bajo' | 'medio' | 'alto' | 'muy_alto' | ''
+    factorAplicable: boolean // GLP o combustibles
+    factorBplicable: boolean // Caldero
+  }
+
+  // Paso 6: Tipo de ITSE
+  paso6: {
+    requiereITSE: boolean
+    tipoITSE: TipoITSE
+  }
+
+  // Paso 7: Autorización sectorial
+  paso7: {
+    requiereAutorizacionSectorial: boolean
+    entidadSectorial?: 'DIGESA' | 'DIGEMID' | 'otra' | ''
+    denominacionAutorizacion?: string
+    numeroAutorizacion?: string
+    fechaAutorizacion?: string
+  }
+
+  // Paso 8: Declaración Jurada
+  paso8: {
+    declaraPropiedad: boolean
+    declaraCumpleSeguridad: boolean
+    declaraSujetoInspeccion: boolean
+    tieneTituloProfesional?: boolean
+    numeroTituloProfesional?: string
+    colegioColegio?: string
+  }
+
+  // Paso 9: Documentos y confirmación final
+  paso9: {
     documentos: UploadedDocument[]
-    declaracionJuradaAceptada: boolean
-    declaracionSeguridadAceptada: boolean // ARQ-008: Segunda declaración si requiere ITSE
+    reciboPagoAdjunto: boolean
+    documentosCompletos: boolean
   }
 
   // Metadatos de tramite (para unified flow admin + ciudadano)
