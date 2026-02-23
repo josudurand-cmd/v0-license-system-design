@@ -208,44 +208,6 @@ export default function WizardForm({ onComplete, canal = 'web', usuario }: Wizar
   )
 }
 
-  return (
-    <div className="w-full max-w-2xl mx-auto p-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Solicitud de Licencia de Funcionamiento - Paso {currentStep} de 5</CardTitle>
-          <CardDescription>Completa la información requerida</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          
-          {currentStep === 1 && (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Modalidad de Trámite *</label>
-                <select
-                  value={formData.paso1.modalidad}
-                  onChange={(e) => handleInputChange('paso1', 'modalidad', e.target.value)}
-                  className="w-full p-2 border rounded"
-                >
-                  <option value="">Selecciona...</option>
-                  <option value="nueva">Nueva Licencia</option>
-                  <option value="renovacion">Renovación</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">¿Quién presenta? *</label>
-                <select
-                  value={formData.paso1.quienPresenta}
-                  onChange={(e) => handleInputChange('paso1', 'quienPresenta', e.target.value)}
-                  className="w-full p-2 border rounded"
-                >
-                  <option value="">Selecciona...</option>
-                  <option value="titular">Titular</option>
-                  <option value="representante">Representante</option>
-                </select>
-              </div>
-            </div>
-          )}
-
           {currentStep === 2 && (
             <div className="space-y-4">
               <input
